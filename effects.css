@@ -131,3 +131,10 @@ a:focus-visible, button:focus-visible, select:focus-visible {
   translate: none;
  }
 }
+
+/* Глава 22: наведение на выбранную карту. */
+@media (hover: hover) and (pointer: fine) {
+ .lm-chapter[data-chapter="22"][aria-pressed="true"]:not(:disabled):hover img {
+  content: url("./assets/buttons/glava22-active-hover.webp");
+ }
+}

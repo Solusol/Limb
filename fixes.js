@@ -932,7 +932,8 @@
       7: "assets/maps/Karta-po-glavam7.webp",
       8: "assets/maps/Karta-po-glavam8.webp",
       11: "assets/maps/Karta-po-glavam11.webp",
-      17: "assets/maps/Karta-po-glavam17.webp"
+      17: "assets/maps/Karta-po-glavam17.webp",
+      22: "assets/maps/Karta-po-glavam22.webp"
     }
   };
 
