@@ -1,0 +1,126 @@
+name: Connect chapter 22
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/connect-chapter22.yml']
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: connect-chapter22
+  cancel-in-progress: false
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Apply minimal guarded changes
+        shell: python
+        run: |
+          import hashlib, pathlib
+          def blob(data):
+              return hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
+          expected = {'fixes.js': '94ff97f90c353fa1203b4969d966ef0371092d53', 'effects.css': 'b309428bdd302d3559b94764f51358aee0aa8cf3'}
+          for name, sha in expected.items():
+              assert blob(pathlib.Path(name).read_bytes()) == sha, 'Source changed: ' + name
+          assets = ['assets/maps/Karta-po-glavam22.webp'] + ['assets/buttons/glava22' + suffix + '.webp' for suffix in ['', '-active', '-active-hover']]
+          for name in assets:
+              assert pathlib.Path(name).is_file() and pathlib.Path(name).stat().st_size > 0, name
+          path = pathlib.Path('fixes.js')
+          text = path.read_text(encoding='utf-8')
+          anchor = '      17: "assets/maps/Karta-po-glavam17.webp"'
+          assert text.count(anchor) == 1
+          replacement = anchor + ',\n      22: "assets/maps/Karta-po-glavam22.webp"'
+          path.write_text(text.replace(anchor, replacement, 1), encoding='utf-8')
+          with pathlib.Path('effects.css').open('a', encoding='utf-8') as file:
+              file.write('\n\n/* Глава 22: наведение на выбранную карту. */\n@media (hover: hover) and (pointer: fine) {\n .lm-chapter[data-chapter="22"][aria-pressed="true"]:not(:disabled):hover img {\n  content: url("./assets/buttons/glava22-active-hover.webp");\n }\n}\n')
+      - name: Check JavaScript and install Chromium
+        run: |
+          node --check fixes.js
+          python -m pip install playwright pillow
+          python -m playwright install --with-deps chromium
+      - name: Test maps without accessing the real database
+        shell: python
+        run: |
+          import functools, http.server, json, os, pathlib, threading
+          from PIL import Image
+          from playwright.sync_api import sync_playwright
+          output = pathlib.Path(os.environ['RUNNER_TEMP']) / 'chapter22-tests'
+          output.mkdir(exist_ok=True)
+          for path in [pathlib.Path('assets/maps/Karta-po-glavam22.webp')] + list(pathlib.Path('assets/buttons').glob('glava22*.webp')):
+              with Image.open(path) as image:
+                  image.verify()
+          server = http.server.ThreadingHTTPServer(('127.0.0.1', 8090), http.server.SimpleHTTPRequestHandler)
+          threading.Thread(target=server.serve_forever, daemon=True).start()
+          results = []
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              for width, height, mobile in [(1440, 1000, False), (390, 844, True)]:
+                  context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=mobile, has_touch=mobile, service_workers='block')
+                  def intercept(route):
+                      r = route.request
+                      if r.method in ('GET', 'HEAD') and r.url.startswith('http://127.0.0.1:8090/'):
+                          route.continue_()
+                      else:
+                          route.abort()
+                  context.route('**/*', intercept)
+                  page = context.new_page()
+                  page.goto('http://127.0.0.1:8090/#maps/limb', wait_until='load')
+                  page.wait_for_selector('#map-view .lm-chapter[data-chapter="22"]', state='visible')
+                  buttons = page.locator('#map-view .lm-chapter')
+                  assert buttons.evaluate_all('(items) => items.map(b => Number(b.dataset.chapter))') == [1, 7, 8, 11, 17, 22]
+                  image = page.locator('#map-view .lm-map')
+                  for chapter in [1, 7, 8, 11, 17, 22]:
+                      button = page.locator(f'#map-view .lm-chapter[data-chapter="{chapter}"]')
+                      button.click()
+                      image.evaluate('(img) => img.decode()')
+                      expected = 'Karta-po-glavam.webp' if chapter == 1 else f'Karta-po-glavam{chapter}.webp'
+                      assert image.get_attribute('src').endswith(expected)
+                      assert button.get_attribute('aria-pressed') == 'true'
+                      assert page.locator('#map-view .lm-chapter[aria-pressed="true"]').count() == 1
+                  button = page.locator('#map-view .lm-chapter[data-chapter="22"]')
+                  assert button.locator('img').get_attribute('src').endswith('glava22-active.webp')
+                  if not mobile:
+                      button.hover()
+                      assert 'glava22-active-hover.webp' in button.locator('img').evaluate('(img) => getComputedStyle(img).content')
+                  page.screenshot(path=str(output / f'chapter22-{width}.png'))
+                  button.click()
+                  image.evaluate('(img) => img.decode()')
+                  assert image.get_attribute('src').endswith('/Karta.webp')
+                  assert button.get_attribute('aria-pressed') == 'false'
+                  assert button.locator('img').get_attribute('src').endswith('glava22.webp')
+                  results.append({'viewport': width, 'chapters': [1, 7, 8, 11, 17, 22], 'images_loaded': True, 'toggle_back': True})
+                  context.close()
+              browser.close()
+          server.shutdown()
+          (output / 'results.json').write_text(json.dumps(results, indent=2), encoding='utf-8')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chapter22-browser-results
+          path: ${{ runner.temp }}/chapter22-tests/
+          retention-days: 7
+      - name: Commit only tested changes
+        run: |
+          set -euo pipefail
+          git diff --check
+          git add -- fixes.js effects.css
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'feat: add chapter 22 map and button hover'
+          git push origin HEAD:main
+      - name: Request GitHub Pages publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST repos/${{ github.repository }}/pages/builds
