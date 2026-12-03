@@ -189,3 +189,17 @@
       oldLink.replaceWith(link);
     });
 })();
+
+/* Дополнительный раздел Библии: график дежурств. */
+(() => {
+  if (document.getElementById("duty-schedule-script")) return;
+  const script = document.createElement("script");
+  script.id = "duty-schedule-script";
+  script.src = "./duty-schedule.js?v=20261203-1";
+  script.addEventListener("error", () => {
+    const note = document.createElement("p");
+    note.textContent = "Не удалось загрузить график дежурств. Обновите страницу.";
+    document.querySelector("#bible-menu")?.append(note);
+  }, { once: true });
+  document.head.append(script);
+})();
