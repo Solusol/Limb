@@ -1,0 +1,127 @@
+/* ===== Пины на «Карте Дома» ===== */
+
+#house .house-pins {
+  position: relative;
+  width: 100%;
+}
+
+#house .house-pins > img#house-image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Кончик пина стоит ровно в точке координат */
+#house .house-pin {
+  position: absolute;
+  width: clamp(22px, 3.2%, 48px);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transform: translate(-50%, -100%);
+  transform-origin: 50% 100%;
+  z-index: 2;
+}
+
+#house .house-pin-icon {
+  display: block;
+  width: 100%;
+  aspect-ratio: 41 / 55;
+  background-color: #723424;
+  -webkit-mask: url("./assets/karta_dom/Пин.png") center / contain no-repeat;
+  mask: url("./assets/karta_dom/Пин.png") center / contain no-repeat;
+  transition: background-color .18s ease;
+  pointer-events: none;
+}
+
+/* При наведении пин становится зелёным — стандартный цвет наведения сайта */
+#house .house-pin:hover .house-pin-icon,
+#house .house-pin:focus-visible .house-pin-icon {
+  background-color: var(--limb-hover, #5d6444);
+}
+
+#house .house-pin:focus { outline: none; }
+
+#house .house-pin:focus-visible {
+  outline: 1px dashed #eee7d5;
+  outline-offset: 3px;
+}
+
+/* Окно со схемой — та же красная плашка, что у записок на доске */
+#house-plan {
+  width: min(1180px, calc(100% - 32px));
+  max-height: 92dvh;
+  overflow: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  margin: auto;
+  padding: clamp(16px, 3vw, 32px);
+  color: #eee7d5;
+  background-color: #793b29;
+  background-image: url("./assets/doska/fon.webp");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#house-plan::backdrop {
+  background: rgb(0 0 0 / 80%);
+}
+
+#house-plan:focus { outline: none; }
+
+#house-plan .house-plan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+#house-plan .house-plan-close {
+  display: block;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 16px;
+  color: inherit;
+  font-family: "Beer Money", cursive;
+  font-weight: 400;
+  font-size: 20px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+#house-plan .house-plan-close:focus:not(:focus-visible) { outline: none; }
+
+#house-plan .house-plan-close:focus-visible {
+  outline: 1px dashed #516D79;
+  outline-offset: 4px;
+}
+
+#house-plan .house-plan-title {
+  margin: 0;
+  font-family: "Beer Money", cursive;
+  font-weight: 400;
+  font-size: clamp(24px, 3vw, 36px);
+  letter-spacing: .06em;
+  color: #eee7d5;
+}
+
+#house-plan .house-plan-image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #house .house-pin-icon { transition: none; }
+}
+
+#house-plan::-webkit-scrollbar { display: none; width: 0; height: 0; }
