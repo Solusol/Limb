@@ -106,5 +106,34 @@ window.LIMB_BOARD = {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
+  const editor = document.querySelector("#bn-editor");
+  const preview = document.querySelector("#bn-preview");
+  const width = document.querySelector("#bn-width");
+  const create = document.querySelector("#bn-new");
+  if (editor && preview && width && create) {
+    let pending = false;
+    function applyInitialSize() {
+      if (!pending || editor.hidden) return;
+      const paper = preview.querySelector(".bn-note");
+      if (!paper) return;
+      const rect = paper.getBoundingClientRect();
+      const available = preview.getBoundingClientRect().width;
+      if (!rect.width || !available) return;
+      pending = false;
+      const step = Number(width.step) || 1;
+      const value = Number(width.value) * available * 0.27 / rect.width;
+      width.value = String(Math.max(Number(width.min), Math.min(Number(width.max), Math.round(value / step) * step)));
+      width.dispatchEvent(new Event("input", { bubbles: true }));
+      width.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    create.addEventListener("click", () => {
+      pending = true;
+      queueMicrotask(applyInitialSize);
+    }, true);
+    new MutationObserver(applyInitialSize).observe(editor, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"]
+    });
+    new ResizeObserver(applyInitialSize).observe(preview);
+  }
   import("./board-direct.js?v=1").catch(error => console.error("Редактор на бумаге:", error));
 }, { once: true });
