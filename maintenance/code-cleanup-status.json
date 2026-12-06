@@ -1,5 +1,5 @@
 {
-  "REFACTOR": "skipped",
-  "COMPARE": "skipped",
-  "SAVE": "skipped"
+  "REFACTOR": "success",
+  "COMPARE": "success",
+  "SAVE": "success"
 }
