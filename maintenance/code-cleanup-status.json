@@ -5,5 +5,679 @@
   "INSTALL": "success",
   "VERIFY": "failure",
   "SAVE": "skipped",
-  "error": "Traceback (most recent call last):\n  File \"/home/runner/work/_temp/7f50b5f9-eb9b-4648-be52-4f5d794bb055.py\", line 186, in <module>\n    assert changed<=.001,key+f' visual difference {changed:.3%}'\n           ^^^^^^^^^^^^^\nAssertionError: 1440-home visual difference 0.240%\n"
+  "error": "Traceback (most recent call last):\n  File \"/home/runner/work/_temp/7f50b5f9-eb9b-4648-be52-4f5d794bb055.py\", line 186, in <module>\n    assert changed<=.001,key+f' visual difference {changed:.3%}'\n           ^^^^^^^^^^^^^\nAssertionError: 1440-home visual difference 0.240%\n",
+  "artifact_diagnostics": {
+    "source_run": "47639722799",
+    "inspected_at": "2026-12-06T11:01:54.029940+00:00",
+    "status": "complete",
+    "artifact_id": 15983627622,
+    "cases_count": 27,
+    "failing_pixel_cases": [
+      "1440-home"
+    ],
+    "cases": {
+      "1440-home": {
+        "before_size": [
+          1440,
+          2686
+        ],
+        "after_size": [
+          1440,
+          2686
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 9291,
+        "changed_percent": 0.240212,
+        "passes_original_pixel_limit": false,
+        "difference_bbox": [
+          569,
+          1988,
+          1237,
+          2379
+        ],
+        "changed_row_bands": [
+          [
+            1988,
+            1990
+          ],
+          [
+            1994,
+            1996
+          ],
+          [
+            2020,
+            2355
+          ],
+          [
+            2370,
+            2372
+          ],
+          [
+            2376,
+            2379
+          ]
+        ],
+        "mean_channel_difference": [
+          0.14362,
+          0.13582,
+          0.13674
+        ],
+        "difference_map": [
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          ".......................................+........+...............++##+++#########+...............",
+          "...............................................++++++....+......++##+++########++.+.............",
+          "......................................+..................+....+.++##+++########++.+.............",
+          "......................................++++++++++++++++++++....+.++##+++########+................",
+          ".......................................++++++######++..++.....+.++##+++######+#++...............",
+          "......................................++++.++...+.+.....++.....++.+.++.++.+.+...+...............",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................",
+          "................................................................................................"
+        ]
+      },
+      "1440-characters": {
+        "before_size": [
+          1440,
+          6377
+        ],
+        "after_size": [
+          1440,
+          6377
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "1440-character-chan-profile": {
+        "before_size": [
+          1440,
+          1956
+        ],
+        "after_size": [
+          1440,
+          1956
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "1440-custom-character": {
+        "before_size": [
+          1440,
+          1864
+        ],
+        "after_size": [
+          1440,
+          1864
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "1440-board": {
+        "before_size": [
+          1440,
+          5882
+        ],
+        "after_size": [
+          1440,
+          5882
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "1440-gallery-filled": {
+        "before_size": [
+          1440,
+          6377
+        ],
+        "after_size": [
+          1440,
+          6377
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "1440-profile-wide": {
+        "before_size": [
+          1440,
+          1864
+        ],
+        "after_size": [
+          1440,
+          1864
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "1440-profile-tall": {
+        "before_size": [
+          1440,
+          1864
+        ],
+        "after_size": [
+          1440,
+          1864
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "1440-gallery-reset": {
+        "before_size": [
+          1440,
+          6392
+        ],
+        "after_size": [
+          1440,
+          6392
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "390-home": {
+        "before_size": [
+          1440,
+          3117
+        ],
+        "after_size": [
+          1440,
+          3117
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "390-characters": {
+        "before_size": [
+          1440,
+          7226
+        ],
+        "after_size": [
+          1440,
+          7226
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "390-character-chan-profile": {
+        "before_size": [
+          1440,
+          3117
+        ],
+        "after_size": [
+          1440,
+          3117
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "390-custom-character": {
+        "before_size": [
+          1440,
+          3117
+        ],
+        "after_size": [
+          1440,
+          3117
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "390-board": {
+        "before_size": [
+          1440,
+          6200
+        ],
+        "after_size": [
+          1440,
+          6200
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "390-gallery-filled": {
+        "before_size": [
+          1440,
+          7226
+        ],
+        "after_size": [
+          1440,
+          7226
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "390-profile-wide": {
+        "before_size": [
+          1440,
+          3117
+        ],
+        "after_size": [
+          1440,
+          3117
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "390-profile-tall": {
+        "before_size": [
+          1440,
+          3117
+        ],
+        "after_size": [
+          1440,
+          3117
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "390-gallery-reset": {
+        "before_size": [
+          1440,
+          7241
+        ],
+        "after_size": [
+          1440,
+          7241
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "844-home": {
+        "before_size": [
+          1440,
+          2987
+        ],
+        "after_size": [
+          1440,
+          2987
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "844-characters": {
+        "before_size": [
+          1440,
+          7226
+        ],
+        "after_size": [
+          1440,
+          7226
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "844-character-chan-profile": {
+        "before_size": [
+          1440,
+          2245
+        ],
+        "after_size": [
+          1440,
+          2245
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "844-custom-character": {
+        "before_size": [
+          1440,
+          2124
+        ],
+        "after_size": [
+          1440,
+          2124
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "844-board": {
+        "before_size": [
+          1440,
+          6200
+        ],
+        "after_size": [
+          1440,
+          6200
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "844-gallery-filled": {
+        "before_size": [
+          1440,
+          7226
+        ],
+        "after_size": [
+          1440,
+          7226
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "844-profile-wide": {
+        "before_size": [
+          1440,
+          2124
+        ],
+        "after_size": [
+          1440,
+          2124
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "844-profile-tall": {
+        "before_size": [
+          1440,
+          2124
+        ],
+        "after_size": [
+          1440,
+          2124
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "844-gallery-reset": {
+        "before_size": [
+          1440,
+          7241
+        ],
+        "after_size": [
+          1440,
+          7241
+        ],
+        "same_visible_count": true,
+        "new_errors": [],
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "passes_original_pixel_limit": true,
+        "difference_bbox": null,
+        "changed_row_bands": [],
+        "mean_channel_difference": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  }
 }
