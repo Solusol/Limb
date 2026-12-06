@@ -1,0 +1,86 @@
+name: Allow empty notes without extra interface copy
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/allow-empty-board-notes.yml']
+permissions:
+  contents: write
+  pages: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Allow empty paper and remove added interface messages
+        shell: python
+        run: |
+          import pathlib,subprocess
+          p=pathlib.Path('board.js');s=p.read_text(encoding='utf-8')
+          marker='  /* LIMB_ALLOW_EMPTY_NOTES */'
+          if marker not in s:
+              old='    if (!p.photo && !p.text.trim() && !p.stickers.length) {\n      editorIssue("Добавь фото, текст или хотя бы один стикер.");\n      return false;\n    }\n'
+              assert s.count(old)==1,'Unexpected validation source'
+              s=s.replace(old,'',1)
+              start=s.index('  function editorIssue(message) {');end=s.index('  function editorValid() {',start)
+              s=s[:start]+s[end:]
+              old='    $("bn-validation-error")?.remove();\n'
+              assert s.count(old)==2
+              s=s.replace(old,'')
+              old='editorIssue("Текст не помещается. Уменьши шрифт или сократи записку.");'
+              assert s.count(old)==1
+              s=s.replace(old,'status("Текст не помещается. Уменьши шрифт или сократи записку.");',1)
+              assert s.count('  function editorValid() {')==1
+              s=s.replace('  function editorValid() {',marker+'\n  function editorValid() {',1)
+              assert 'editorIssue(' not in s and 'bn-validation-error' not in s
+              p.write_text(s,encoding='utf-8')
+          subprocess.run(['node','--check','board.js'],check=True)
+          p=pathlib.Path('index.html');s=p.read_text(encoding='utf-8')
+          old='./board.js?v=photo-only-v1';new='./board.js?v=empty-notes-v1'
+          assert s.count(old)==1 or s.count(new)==1
+          p.write_text(s.replace(old,new),encoding='utf-8')
+      - run: python -m pip install playwright pyyaml && python -m playwright install --with-deps chromium
+      - name: Test blank-paper placement publication and reload with mocked backend
+        shell: python
+        run: |
+          import json,pathlib,re,subprocess,sys,yaml
+          steps=yaml.safe_load(pathlib.Path('.github/workflows/install-board-photo.yml').read_text(encoding='utf-8'))['jobs']['install']['steps']
+          test=next(s['run'] for s in steps if s.get('name')=='Browser checks with fully mocked Supabase')
+          start=test.rfind('\n',0,test.index("page.locator('#bn-text').evaluate"))+1
+          end=test.rfind('\n',0,test.index("page.locator('#bn-place').evaluate"))+1
+          assert start<end
+          test=test[:start]+test[end:]
+          test,n=re.subn(r"(?m)^[ \t]*assert d\['payload'\]\['photo'\].*\n",'',test);assert n==1
+          test,n=re.subn(r"(?m)^[ \t]*assert d\['width'\].*\n",'',test);assert n==1
+          test=test.replace('Проверка фото','').replace('#bn-world .bn-photo','#bn-world .bn-note')
+          old='d.update(owner_id';assert test.count(old)==1
+          test=test.replace(old,"assert d['payload']['stickers']==[] and not d['payload'].get('photo');d.update(owner_id",1)
+          old="page.locator('#bn-publish').evaluate('(e)=>e.click()')";assert test.count(old)==1
+          test=test.replace(old,old+"; page.wait_for_function(\"document.querySelector('#bn-status').textContent.startsWith('Опубликовано.')\")")
+          old='assert len(rows)==1 and len(uploads)==2';assert test.count(old)==1
+          test=test.replace(old,"assert len(rows)==1 and len(uploads)==0 and page.locator('#bn-validation-error').count()==0")
+          test=test[:test.index("pathlib.Path('maintenance/board-photo-status.json')")]
+          subprocess.run([sys.executable,'-c',test],check=True,timeout=180)
+          report={'status':'browser_checks_passed','mocked_backend':True,'live_site_checked':False,'checks':['blank paper without text stickers or photo can be placed','blank payload published to mocked backend','blank paper restored after reload','no added validation message element'],'production_writes_during_tests':0}
+          pathlib.Path('maintenance/board-empty-note-status.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+      - name: Commit only tested changes
+        run: |
+          set -euo pipefail
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- board.js index.html maintenance/board-empty-note-status.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'fix: allow empty paper notes and remove extra validation copy'
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Request Pages update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST repos/Solusol/Limb/pages/builds
