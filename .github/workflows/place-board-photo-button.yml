@@ -1,0 +1,80 @@
+name: Place board photo button beside papers
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/place-board-photo-button.yml']
+permissions:
+  contents: write
+  pages: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Move existing upload control without changing upload logic
+        shell: python
+        run: |
+          import pathlib,re,subprocess
+          path=pathlib.Path('board.js');s=path.read_text(encoding='utf-8')
+          old='$("bn-paper-heading").after(photoTools);'
+          new='photoTools.style.cssText = "flex:0 1 200px;max-width:100%;justify-content:center";\n  queueMicrotask(() => $("bn-papers").append(photoTools));'
+          if old in s:
+              assert s.count(old)==1 and s.count('photoTools.append(photoButton, photoInput, photoHelp);')==1
+              s=s.replace(old,new,1).replace('photoTools.append(photoButton, photoInput, photoHelp);','photoTools.append(photoButton, photoInput);',1)
+              pattern=r'^[ \t]*const photoHelp = node\([^\n]*\);\n'
+              assert len(re.findall(pattern,s,re.M))==1
+              s=re.sub(pattern,'',s,count=1,flags=re.M)
+              path.write_text(s,encoding='utf-8')
+          else:assert new in s,'Unexpected source; refusing to overwrite'
+          subprocess.run(['node','--check','board.js'],check=True)
+          index=pathlib.Path('index.html');html=index.read_text(encoding='utf-8')
+          old='./board.js?v=photo-site-v2';new='./board.js?v=photo-layout-v1'
+          assert html.count(old)==1 or html.count(new)==1
+          index.write_text(html.replace(old,new),encoding='utf-8')
+      - run: python -m pip install playwright && python -m playwright install --with-deps chromium
+      - name: Check placement in browser without production writes
+        shell: python
+        run: |
+          import functools,http.server,pathlib,threading
+          from playwright.sync_api import sync_playwright
+          server=http.server.ThreadingHTTPServer(('127.0.0.1',8099),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(pathlib.Path.cwd())))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch();page=browser.new_page(viewport={'width':1440,'height':1000})
+              def route(r):
+                  if r.request.url.startswith('http://127.0.0.1:8099/') and r.request.method=='GET':r.continue_()
+                  elif '/rest/v1/limb_board_notes' in r.request.url and r.request.method=='GET':r.fulfill(status=200,content_type='application/json',body='[]',headers={'Access-Control-Allow-Origin':'*'})
+                  else:r.abort()
+              page.route('**/*',route)
+              page.goto('http://127.0.0.1:8099/#board/edit',wait_until='load')
+              page.wait_for_function("document.documentElement.classList.contains('bn-direct-ready') && document.querySelector('#bn-photo-upload')?.closest('#bn-papers')")
+              assert page.locator('.bn-photo-tools small').count()==0
+              assert page.locator('#bn-photo-upload img').count()==2
+              b=page.locator('#bn-photo-upload').bounding_box();last=page.locator('#bn-papers .bn-paper-choice:visible').last.bounding_box()
+              assert b and last and b['x']>=last['x']+last['width']-1,'Upload button must follow last paper on the same row'
+              assert abs((b['y']+b['height']/2)-(last['y']+last['height']/2))<2,'Vertical alignment differs'
+              assert page.locator('#bn-photo-file').count()==1
+              browser.close()
+          server.shutdown()
+      - name: Commit verified layout to main
+        run: |
+          set -euo pipefail
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- board.js index.html
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'fix: move upload button after paper options and remove helper copy'
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Request Pages update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST repos/Solusol/Limb/pages/builds
