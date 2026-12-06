@@ -30,3 +30,7 @@
 /* cm-contour-aligned-v2 */
 #cc-moodboard .cm-frame-art {left:0.0%;top:0.0%;right:auto;bottom:auto;width:100.0%;height:100.0%;}
 #cc-moodboard .cm-status {position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;border:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;}
+
+/* cm-frame-overscan-v3 */
+#cc-moodboard .cm-mat {overflow:visible;}
+#cc-moodboard .cm-frame-art {transform:scale(1.04);transform-origin:50% 50%;}

@@ -11,28 +11,15 @@
     "PNG includes background and frame",
     "profile dots preserved",
     "decoration excluded from item catalog",
-    "clear button moved after delete",
-    "failed catalog images removed on error",
-    "known broken tile excluded",
-    "status retained for assistive technology without visible line",
-    "frame alpha bounds aligned to mat in CSS and PNG"
+    "frame measured 104 percent of mat in browser",
+    "PNG enlarged to include protruding frame without cropping"
   ],
   "production_writes_during_tests": 0,
-  "revision": "contour-aligned-v2",
-  "original_frame_visible_bbox": [
-    4,
-    3,
-    1323,
-    1693
+  "revision": "frame-overscan-v3",
+  "frame_scale": 1.04,
+  "png_size": [
+    2080,
+    2664
   ],
-  "mat_visible_bbox": [
-    0,
-    0,
-    2000,
-    2560
-  ],
-  "aligned_frame_size": [
-    1319,
-    1690
-  ]
+  "mat_and_item_geometry_changed": false
 }

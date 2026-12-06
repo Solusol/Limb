@@ -165,13 +165,14 @@
       if (!items.length) return;
       try {
         await frameReady;
-        const output = document.createElement('canvas'); output.width = 2000; output.height = 2560;
-        const ctx = output.getContext('2d');
-        ctx.drawImage(matImage, 0, 0, output.width, output.height);
-        const area = {x:0.0755*output.width, y:0.05859375*output.height, w:0.8495*output.width, h:0.88359375*output.height};
+        const exportWidth = 2000, exportHeight = 2560;
+        const output = document.createElement('canvas'); output.width = 2080; output.height = 2664;
+        const ctx = output.getContext('2d'); ctx.translate(40, 52);
+        ctx.drawImage(matImage, 0, 0, exportWidth, exportHeight);
+        const area = {x:0.0755*exportWidth, y:0.05859375*exportHeight, w:0.8495*exportWidth, h:0.88359375*exportHeight};
         ctx.save(); ctx.beginPath(); ctx.rect(area.x, area.y, area.w, area.h); ctx.clip();
         items.forEach(item => ctx.drawImage(item.img, area.x+item.x/1000*area.w, area.y+item.y/H*area.h, item.w/1000*area.w, item.h/H*area.h));
-        ctx.restore(); ctx.drawImage(outerFrame, 0.0*output.width, 0.0*output.height, 1.0*output.width, 1.0*output.height);
+        ctx.restore(); ctx.drawImage(outerFrame, -.02*exportWidth, -.02*exportHeight, 1.04*exportWidth, 1.04*exportHeight);
         output.toBlob(blob => {
           if (!blob) { status.textContent = 'Не удалось сохранить изображение.'; return; }
           const url = URL.createObjectURL(blob), link = make('a');
