@@ -1,5 +1,9 @@
 {
-  "REFACTOR": "success",
-  "COMPARE": "success",
-  "SAVE": "success"
+  "scope": "custom-character",
+  "run_id": "47639722799",
+  "checked_at": "2026-12-06T10:44:58.761771+00:00",
+  "INSTALL": "success",
+  "VERIFY": "failure",
+  "SAVE": "skipped",
+  "error": "Traceback (most recent call last):\n  File \"/home/runner/work/_temp/7f50b5f9-eb9b-4648-be52-4f5d794bb055.py\", line 186, in <module>\n    assert changed<=.001,key+f' visual difference {changed:.3%}'\n           ^^^^^^^^^^^^^\nAssertionError: 1440-home visual difference 0.240%\n"
 }
