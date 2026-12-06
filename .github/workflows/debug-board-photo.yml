@@ -1,0 +1,56 @@
+name: Diagnose board photo preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/debug-board-photo.yml']
+permissions:
+  contents: write
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright pyyaml && python -m playwright install --with-deps chromium
+      - name: Collect isolated preview diagnostics
+        shell: python
+        run: |
+          import json,pathlib,subprocess,sys,traceback,yaml
+          report={}
+          try:
+              source=pathlib.Path('board.js').read_text(encoding='utf-8')
+              tail=source[source.index('  function renderBoard()'):]
+              for i,start in enumerate(range(0,len(tail),14000),1):
+                  pathlib.Path(f'maintenance/board-photo-tail-{i}.txt').write_text(tail[start:start+14000],encoding='utf-8')
+              steps=yaml.safe_load(pathlib.Path('.github/workflows/install-board-photo.yml').read_text(encoding='utf-8'))['jobs']['install']['steps']
+              patch=next(s['run'] for s in steps if s.get('name')=='Apply exact guarded patches locally')
+              browser=next(s['run'] for s in steps if s.get('name')=='Browser checks with fully mocked Supabase')
+              patch_result=subprocess.run([sys.executable,'-c',patch],capture_output=True,text=True,timeout=30)
+              report['patch']={'returncode':patch_result.returncode,'stderr':patch_result.stderr[-4000:]}
+              if patch_result.returncode==0:
+                  target="page.wait_for_selector('#bn-preview .bn-photo')"
+                  assert browser.count(target)==1
+                  diagnostic="page.wait_for_timeout(1500); print('PHOTO_STATE',json.dumps(page.evaluate('() => ({status:document.querySelector(\"#bn-status\")?.textContent,preview:document.querySelector(\"#bn-preview\")?.innerHTML,width:document.querySelector(\"#bn-width\")?.value})'),ensure_ascii=False), 'UPLOADS',uploads,'ERRORS',errors,flush=True); page.wait_for_selector('#bn-preview .bn-photo',timeout=5000)"
+                  browser=browser.replace(target,diagnostic)
+                  result=subprocess.run([sys.executable,'-c',browser],capture_output=True,text=True,timeout=110)
+                  report['browser']={'returncode':result.returncode,'stdout':result.stdout[-14000:],'stderr':result.stderr[-5000:]}
+          except Exception:
+              report['error']=traceback.format_exc()[-5000:]
+          pathlib.Path('maintenance/board-photo-debug.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+      - name: Commit diagnostics only, never candidate board.js
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- maintenance/board-photo-debug.json maintenance/board-photo-tail-*.txt
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'test: record isolated photo preview diagnostics and source excerpts'
+          git restore -- board.js
+          git pull --rebase origin main
+          git push origin HEAD:main
