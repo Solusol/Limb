@@ -1,0 +1,21 @@
+{
+  "status": "browser_checks_passed",
+  "mocked_backend": true,
+  "live_site_checked": false,
+  "checks": [
+    {
+      "viewport": 1440,
+      "field_lift_px": 148.84,
+      "relative_note_positions_unchanged": true,
+      "button_position_unchanged": true
+    },
+    {
+      "viewport": 1920,
+      "field_lift_px": 148.84,
+      "relative_note_positions_unchanged": true,
+      "button_position_unchanged": true
+    }
+  ],
+  "production_writes_during_tests": 0,
+  "database_coordinates_changed": false
+}
