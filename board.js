@@ -937,9 +937,9 @@
   const photoInput = node("input");
   photoInput.id = "bn-photo-file"; photoInput.type = "file";
   photoInput.accept = "image/jpeg,image/png,image/webp"; photoInput.hidden = true;
-  const photoHelp = node("small", "", "Фото заменяет бумагу. Изображение загрузится в публичное хранилище; на доске записка появится после публикации.");
-  photoTools.append(photoButton, photoInput, photoHelp);
-  $("bn-paper-heading").after(photoTools);
+  photoTools.append(photoButton, photoInput);
+  photoTools.style.cssText = "flex:0 1 200px;max-width:100%;justify-content:center";
+  queueMicrotask(() => $("bn-papers").append(photoTools));
   const photoStyle = node("style");
   photoStyle.textContent = `#bulletin-board .bn-photo-tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px}#bulletin-board #bn-photo-upload{width:200px;max-width:100%;flex-shrink:0}#bulletin-board .bn-photo-tools small{max-width:450px;font:inherit;font-size:16px;line-height:1.35}#bulletin-board .bn-photo-tools input[hidden]{display:none!important}`;
   document.head.append(photoStyle);
