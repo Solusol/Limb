@@ -34,3 +34,6 @@
 /* cm-frame-overscan-v3 */
 #cc-moodboard .cm-mat {overflow:visible;}
 #cc-moodboard .cm-frame-art {transform:scale(1.04);transform-origin:50% 50%;}
+
+/* Reserve the frame's 2% vertical overscan plus a 32px visible gap. */
+#cc-moodboard .cm-mat {margin-top:calc(2.56% + 32px);}
