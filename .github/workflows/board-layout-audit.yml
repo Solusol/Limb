@@ -1,4 +1,4 @@
-name: Inspect character cleanup screenshots
+name: Control home screenshot repeatability
 on:
   workflow_dispatch:
   push:
@@ -6,107 +6,130 @@ on:
     paths: ['.github/workflows/board-layout-audit.yml']
 permissions:
   contents: write
-  actions: read
 concurrency:
   group: character-cleanup-diagnostics
   cancel-in-progress: false
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install image reader
-        run: python -m pip install pillow
-      - name: Inspect existing screenshots without changing site files
+      - name: Install isolated check tools
+        run: |
+          python -m pip install playwright pillow pyyaml
+          python -m playwright install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/character-tools" @babel/parser@7 @babel/traverse@7 @babel/generator@7 prettier@3 postcss@8
+      - name: Compare repeated home captures in temporary candidate only
         shell: python
         env:
-          GH_TOKEN: ${{ github.token }}
+          TOOLS: ${{ runner.temp }}/character-tools/node_modules
         run: |
-          import datetime,io,json,os,pathlib,subprocess,sys,traceback,zipfile
-          from PIL import Image,ImageChops,ImageStat
-          repo='Solusol/Limb'; run='47639722799'
-          report_path=pathlib.Path('maintenance/code-cleanup-status.json')
-          report=json.loads(report_path.read_text(encoding='utf-8'))
-          assert report.get('run_id')==run,'Cleanup report changed; refusing to overwrite'
-          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'character-difference-details';out.mkdir(exist_ok=True)
-          diagnostic={'source_run':run,'inspected_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'status':'failure'}
+          import ast,functools,hashlib,http.server,json,os,pathlib,subprocess,sys,threading,traceback,yaml
+          from PIL import Image,ImageChops
+          from playwright.sync_api import sync_playwright
+          root=pathlib.Path.cwd();temp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          out=temp/'home-render-control';out.mkdir(exist_ok=True)
+          p=root/'maintenance/code-cleanup-status.json';report=json.loads(p.read_text(encoding='utf-8'))
+          assert report.get('run_id')=='47639722799','Cleanup report changed'
+          assert report.get('artifact_diagnostics',{}).get('status')=='complete','Archive inspection missing'
+          detail={'status':'failure','source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()}
           failed=False
-          def api(path):
-              return json.loads(subprocess.check_output(['gh','api',path],text=True))
-          def mask(image,threshold):
-              channels=image.split()
-              maximum=ImageChops.lighter(ImageChops.lighter(channels[0],channels[1]),channels[2])
-              return maximum.point([0 if n<=threshold else 255 for n in range(256)])
-          def bands(binary):
-              result=[];start=None;previous=None
-              for y in range(binary.height):
-                  row=binary.crop((0,y,binary.width,y+1)).getbbox()
-                  if row:
-                      if start is None:start=y
-                      previous=y
-                  elif start is not None and y-previous>3:
-                      result.append([start,previous+1]);start=None
-              if start is not None:result.append([start,previous+1])
-              return result
           try:
-              artifacts=api(f'repos/{repo}/actions/runs/{run}/artifacts')['artifacts']
-              matches=[a for a in artifacts if a['name']=='character-cleanup-comparison' and not a['expired']]
-              assert len(matches)==1,'Expected one available comparison archive'
-              artifact=matches[0];diagnostic['artifact_id']=artifact['id']
-              archive=out/'screenshots.zip'
-              with archive.open('wb') as stream:
-                  subprocess.run(['gh','api',f'repos/{repo}/actions/artifacts/{artifact["id"]}/zip'],stdout=stream,check=True)
-              with zipfile.ZipFile(archive) as z:
-                  assert len(z.infolist())<300 and sum(i.file_size for i in z.infolist())<512*1024*1024,'Unexpected archive size'
-                  entries={}
-                  for name in z.namelist():
-                      if name.endswith('/'):continue
-                      base=pathlib.PurePosixPath(name).name
-                      assert base not in entries,'Duplicate archive entry'
-                      entries[base]=name
-                  before=json.loads(z.read(entries['before.json']))
-                  after=json.loads(z.read(entries['after.json']))
-                  assert before.keys()==after.keys(),'Case lists differ'
-                  cases={}
-                  for key in before:
-                      left=Image.open(io.BytesIO(z.read(entries[f'before-{key}.png']))).convert('RGB')
-                      right=Image.open(io.BytesIO(z.read(entries[f'after-{key}.png']))).convert('RGB')
-                      item={'before_size':list(left.size),'after_size':list(right.size),'same_visible_count':before[key]['visible']==after[key]['visible'],'new_errors':sorted(set(after[key]['errors'])-set(before[key]['errors']))}
-                      if left.size==right.size:
-                          difference=ImageChops.difference(left,right);binary=mask(difference,12)
-                          count=binary.histogram()[255];fraction=count/(left.width*left.height)
-                          item.update({'changed_pixels':count,'changed_percent':round(fraction*100,6),'passes_original_pixel_limit':fraction<=.001,'difference_bbox':binary.getbbox(),'changed_row_bands':bands(binary)[:40],'mean_channel_difference':[round(v,5) for v in ImageStat.Stat(difference).mean]})
-                          if count and key=='1440-home':
-                              box=binary.getbbox();padding=16
-                              box=(max(0,box[0]-padding),max(0,box[1]-padding),min(left.width,box[2]+padding),min(left.height,box[3]+padding))
-                              left.crop(box).save(out/'home-before-crop.png')
-                              right.crop(box).save(out/'home-after-crop.png')
-                              difference.crop(box).save(out/'home-difference.png')
-                              thumb=binary.resize((96,40),Image.Resampling.BOX)
-                              pixels=list(thumb.getdata())
-                              item['difference_map']=[''.join('#' if n>=16 else '+' if n>=2 else '.' for n in pixels[y*96:(y+1)*96]) for y in range(40)]
-                      else:item['passes_original_pixel_limit']=False
-                      cases[key]=item
-                  diagnostic.update({'status':'complete','cases_count':len(cases),'failing_pixel_cases':[k for k,v in cases.items() if not v['passes_original_pixel_limit']],'cases':cases})
+              source=(root/'.github/workflows/layout-browser-check.yml').read_bytes()
+              assert hashlib.sha1(b'blob '+str(len(source)).encode()+b'\0'+source).hexdigest()=='5e4829f172480cdb84c54684f238ac1eab1b8d6e','Cleanup transformation changed'
+              steps=yaml.safe_load(source)['jobs']['cleanup']['steps']
+              verify=next(s['run'] for s in steps if s.get('id')=='verify')
+              tree=ast.parse(verify)
+              builders=[ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='builder' for t in n.targets)]
+              assert len(builders)==1,'Expected one literal transformation'
+              candidate=temp/'character-candidate'
+              subprocess.run(['git','worktree','add','--detach',str(candidate),'HEAD'],check=True)
+              built=subprocess.run(['node','-e',builders[0]],cwd=candidate,capture_output=True,text=True)
+              assert built.returncode==0,built.stderr
+              subprocess.run(['node','--check',str(candidate/'custom-character.js')],check=True)
+              changed=set(subprocess.check_output(['git','diff','--name-only'],cwd=candidate,text=True).splitlines())
+              allowed={'custom-character.js','custom-character.css','index.html',*[f'custom-character-{n}-fix.js' for n in ['gallery','profile','panel','photo']]}
+              assert changed<=allowed,'Unexpected candidate file changes'
+              detail['candidate_changed_files']=sorted(changed)
+              detail['cover_files']={}
+              for name in ['Oblozhka_1.webp','Oblozhka_2.webp','Oblozhka_3.webp']:
+                  file=root/'assets/covers'/name
+                  with Image.open(file) as im:
+                      detail['cover_files'][name]={'size':list(im.size),'animated':getattr(im,'is_animated',False),'frames':getattr(im,'n_frames',1)}
+              servers=[]
+              for directory,port in [(root,8090),(candidate,8091)]:
+                  handler=functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(directory))
+                  server=http.server.ThreadingHTTPServer(('127.0.0.1',port),handler)
+                  threading.Thread(target=server.serve_forever,daemon=True).start();servers.append(server)
+              records={}
+              with sync_playwright() as pw:
+                  for version,port in [('original',8090),('candidate',8091)]:
+                      for trial in range(3):
+                          browser=pw.chromium.launch()
+                          context=browser.new_context(viewport={'width':1440,'height':1000},screen={'width':1440,'height':1000},reduced_motion='reduce',service_workers='block')
+                          def route(r):
+                              if r.request.method not in ('GET','HEAD'):r.abort()
+                              elif '/rest/v1/limb_board_notes' in r.request.url:r.fulfill(status=200,content_type='application/json',body='[]',headers={'Access-Control-Allow-Origin':'*'})
+                              elif r.request.url.startswith(('http://127.0.0.1:8090/','http://127.0.0.1:8091/')):r.continue_()
+                              else:r.abort()
+                          context.route('**/*',route)
+                          page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+                          page.goto(f'http://127.0.0.1:{port}/#home',wait_until='load')
+                          page.add_style_tag(content='*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.type-char{visibility:visible!important}.type-cursor{display:none!important}')
+                          page.evaluate('async () => {document.querySelectorAll("img").forEach(i=>i.loading="eager");await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));}')
+                          page.wait_for_timeout(500);page.evaluate('window.scrollTo(0,0)');page.wait_for_timeout(100)
+                          for mode in ['first','repeat']:
+                              if mode=='repeat':page.wait_for_timeout(500)
+                              key=f'{version}-{trial}-{mode}'
+                              geometry=page.locator('#home .section-cards article, #home .section-picture, #home .section-picture img, #home .section-cards h2, #home .open-image-link').evaluate_all('(nodes)=>nodes.map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {tag:e.tagName,class:e.className,text:e.tagName==="H2"?e.textContent:"",source:e.tagName==="IMG"?new URL(e.currentSrc||e.src).pathname:null,rect:[r.x+scrollX,r.y+scrollY,r.width,r.height],transform:s.transform,filter:s.filter,opacity:s.opacity,font:s.font,complete:e.complete,naturalWidth:e.naturalWidth,naturalHeight:e.naturalHeight};})')
+                              records[key]={'elements':geometry,'errors':list(errors),'font_status':page.evaluate('document.fonts.status')}
+                              page.screenshot(path=str(out/f'{key}.png'),full_page=True,animations='disabled')
+                          context.close();browser.close()
+              for server in servers:server.shutdown()
+              def compare(a,b):
+                  left=Image.open(out/f'{a}.png').convert('RGB');right=Image.open(out/f'{b}.png').convert('RGB')
+                  if left.size!=right.size:return {'same_size':False,'left_size':list(left.size),'right_size':list(right.size)}
+                  diff=ImageChops.difference(left,right);channels=diff.split()
+                  maximum=ImageChops.lighter(ImageChops.lighter(channels[0],channels[1]),channels[2])
+                  binary=maximum.point([0 if n<=12 else 255 for n in range(256)])
+                  count=binary.histogram()[255]
+                  return {'same_size':True,'changed_pixels':count,'changed_percent':round(count/(left.width*left.height)*100,6),'difference_bbox':binary.getbbox(),'same_geometry':records[a]['elements']==records[b]['elements']}
+              comparisons={}
+              for version in ['original','candidate']:
+                  for trial in range(3):
+                      a=f'{version}-{trial}-first';b=f'{version}-{trial}-repeat';comparisons[a+' vs '+b]=compare(a,b)
+                  for mode in ['first','repeat']:
+                      a=f'{version}-0-{mode}';b=f'{version}-1-{mode}';comparisons[a+' vs '+b]=compare(a,b)
+              for trial in range(3):
+                  for mode in ['first','repeat']:
+                      a=f'original-{trial}-{mode}';b=f'candidate-{trial}-{mode}';comparisons[a+' vs '+b]=compare(a,b)
+              box=report['artifact_diagnostics']['cases']['1440-home']['difference_bbox']
+              overlaps=[]
+              for e in records['original-0-first']['elements']:
+                  x,y,w,h=e['rect']
+                  if x<box[2] and x+w>box[0] and y<box[3] and y+h>box[1]:overlaps.append(e)
+              summaries={k:{'errors':v['errors'],'font_status':v['font_status'],'geometry_sha256':hashlib.sha256(json.dumps(v['elements'],sort_keys=True).encode()).hexdigest()} for k,v in records.items()}
+              detail.update({'status':'complete','comparisons':comparisons,'old_difference_overlaps':overlaps,'captures':summaries})
           except Exception:
-              failed=True;diagnostic['error']=traceback.format_exc()[-3000:]
-          report['artifact_diagnostics']=diagnostic
-          report_path.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-          (out/'diagnostics.json').write_text(json.dumps(diagnostic,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+              failed=True;detail['error']=traceback.format_exc()[-4000:]
+          report['home_render_control']=detail
+          p.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          (out/'control.json').write_text(json.dumps(detail,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
           if failed:sys.exit(1)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: character-difference-details
-          path: |
-            ${{ runner.temp }}/character-difference-details/*.png
-            ${{ runner.temp }}/character-difference-details/diagnostics.json
+          name: home-render-control
+          path: ${{ runner.temp }}/home-render-control/
           retention-days: 7
       - name: Save diagnostic JSON only
         if: always()
@@ -119,5 +142,5 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- maintenance/code-cleanup-status.json
-          git commit -m 'test: locate character cleanup screenshot differences'
+          git commit -m 'test: compare original and temporary candidate home rendering'
           git push origin HEAD:main
