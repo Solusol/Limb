@@ -35,13 +35,63 @@ window.LIMB_BOARD = {
     { id: "p12", file: "Paper 12 1.webp", ratio: 1 },
     { id: "p09", file: "Paper 09 1.webp", ratio: 1.414 },
     { id: "p03", file: "Paper 03 1.webp", ratio: 0.65 },
-    { id: "p02", file: "Paper 02 1.webp", ratio: 0.56 }
+    { id: "p02", file: "Paper 02 1.webp", ratio: 0.56 },
+    ...Array.from({ length: 8 }, (_, i) => ({
+      id: `new-paper-${i + 1}`,
+      file: `new/Paper ${i + 1}.webp`
+    }))
   ],
 
   specialStickers: [
     { id: "stamp03", file: "STICKER - STAMPED 03 1.webp" },
     { id: "stamp04", file: "STICKER - STAMPED 04 1.webp" },
-    { id: "zeus", file: "STICKER - Zeus 1.webp" }
+    { id: "zeus", file: "STICKER - Zeus 1.webp" },
+    ...Array.from({ length: 69 }, (_, i) => i + 1)
+      .filter(n => ![13, 27, 48, 58, 65].includes(n))
+      .map(n => ({
+        id: `new-holo-${n}`,
+        file: `new/Holo Stickers (${n}) 1.webp`
+      })),
+    ...[
+      "magenta-half-rounded",
+      "orange-crinkled-round",
+      "orange-green-round-double",
+      "orange-label-distressed",
+      "orange-manufacturing-sticker",
+      "orange-round-distressed",
+      "orange-round-peeled",
+      "orange-round-subtle-tear",
+      "orange-rounded",
+      "orange-rounded-half",
+      "orange-rounded-label",
+      "orange-rounded-rectangle",
+      "orange-rounded-torn",
+      "orange-sliver",
+      "orange-small-clean",
+      "orange-small-rounded-clean",
+      "orange-sticky-tab-small",
+      "orange-translucent-label",
+      "pink-arrow-sticky",
+      "pink-label-half-shredded",
+      "pink-label-shredded-sliver",
+      "pink-price-peeling",
+      "pink-rounded-wide",
+      "pink-small-rounded-peeling",
+      "pink-sticky-tab-large",
+      "red-label-clean",
+      "red-large-rounded",
+      "red-round-crinkled",
+      "red-round-destroyed",
+      "red-round-destroyed-2",
+      "red-rounded-wide",
+      "red-sticky-tab-square-ish",
+      "yellow-small-half",
+      "yellow-small-rounded-clean",
+      "yellow-small-torn"
+    ].map(name => ({
+      id: `new-label-${name}`,
+      file: `new/${name} 1.webp`
+    }))
   ],
 
   stickerNumbers: [
