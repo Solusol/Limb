@@ -1,0 +1,110 @@
+{
+  "id": 47666305820,
+  "html_url": "https://github.com/Solusol/Limb/actions/runs/47666305820",
+  "status": "completed",
+  "conclusion": "failure",
+  "head_sha": "1be839a062e0eb8136b744e03debbb71b6028cbf",
+  "created_at": "2026-12-06T15:20:26Z",
+  "updated_at": "2026-12-06T15:21:36Z",
+  "jobs": [
+    {
+      "name": "install",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-06T15:20:31Z",
+          "completed_at": "2026-12-06T15:20:31Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-06T15:20:31Z",
+          "completed_at": "2026-12-06T15:20:39Z"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-06T15:20:39Z",
+          "completed_at": "2026-12-06T15:20:39Z"
+        },
+        {
+          "name": "Run python -m pip install playwright && python -m playwright install --with-deps chromium",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-06T15:20:39Z",
+          "completed_at": "2026-12-06T15:21:01Z"
+        },
+        {
+          "name": "Apply exact guarded patches locally",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-06T15:21:01Z",
+          "completed_at": "2026-12-06T15:21:01Z"
+        },
+        {
+          "name": "Browser checks with fully mocked Supabase",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6,
+          "started_at": "2026-12-06T15:21:01Z",
+          "completed_at": "2026-12-06T15:21:32Z"
+        },
+        {
+          "name": "Commit only verified board changes",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 7,
+          "started_at": "2026-12-06T15:21:32Z",
+          "completed_at": "2026-12-06T15:21:32Z"
+        },
+        {
+          "name": "Request Pages rebuild (deployment not assumed)",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8,
+          "started_at": "2026-12-06T15:21:32Z",
+          "completed_at": "2026-12-06T15:21:32Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 15,
+          "started_at": "2026-12-06T15:21:32Z",
+          "completed_at": "2026-12-06T15:21:32Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-12-06T15:21:32Z",
+          "completed_at": "2026-12-06T15:21:33Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-06T15:21:33Z",
+          "completed_at": "2026-12-06T15:21:33Z"
+        }
+      ]
+    }
+  ],
+  "log_tails": {
+    "install/5_Apply exact guarded patches locally.txt": "2026-12-06T15:21:01.1235375Z \u001b[36;1m    if (!file || !state.draft || photoBusy) return;\u001b[0m\n2026-12-06T15:21:01.1235875Z \u001b[36;1m    const ticket = ++photoVersion, draftId = state.draft.id;\u001b[0m\n2026-12-06T15:21:01.1236326Z \u001b[36;1m    let objectUrl = \"\", uploaded = \"\";\u001b[0m\n2026-12-06T15:21:01.1236801Z \u001b[36;1m    const current = () => ticket === photoVersion && state.draft?.id === draftId;\u001b[0m\n2026-12-06T15:21:01.1237328Z \u001b[36;1m    photoBusy = true; photoButton.disabled = true;\u001b[0m\n2026-12-06T15:21:01.1237740Z \u001b[36;1m    try {\u001b[0m\n2026-12-06T15:21:01.1238257Z \u001b[36;1m      if (![\"image/jpeg\",\"image/png\",\"image/webp\"].includes(file.type)) throw Error(\"Выбери JPEG, PNG или WebP.\");\u001b[0m\n2026-12-06T15:21:01.1239183Z \u001b[36;1m      if (file.size > 20*1024*1024) throw Error(\"Исходное фото должно быть не больше 20 МБ.\");\u001b[0m\n2026-12-06T15:21:01.1239705Z \u001b[36;1m      status(\"Подготавливаю фото…\");\u001b[0m\n2026-12-06T15:21:01.1240158Z \u001b[36;1m      const image = new Image(); objectUrl = URL.createObjectURL(file);\u001b[0m\n2026-12-06T15:21:01.1240787Z \u001b[36;1m      image.src = objectUrl; await image.decode();\u001b[0m\n2026-12-06T15:21:01.1241493Z \u001b[36;1m      if (!image.naturalWidth || image.naturalWidth*image.naturalHeight > 40000000) throw Error(\"Слишком большое разрешение фото (предел — 40 мегапикселей).\");\u001b[0m\n2026-12-06T15:21:01.1242292Z \u001b[36;1m      const ratio = clamp(image.naturalHeight/image.naturalWidth,0.45,1.8);\u001b[0m\n2026-12-06T15:21:01.1242938Z \u001b[36;1m      const scale = Math.min(1,1600/image.naturalWidth,1600/image.naturalHeight);\u001b[0m\n2026-12-06T15:21:01.1243447Z \u001b[36;1m      const canvas = document.createElement(\"canvas\");\u001b[0m\n2026-12-06T15:21:01.1243974Z \u001b[36;1m      canvas.width = Math.max(1,Math.round(image.naturalWidth*scale));\u001b[0m\n2026-12-06T15:21:01.1244523Z \u001b[36;1m      canvas.height = Math.max(1,Math.round(image.naturalHeight*scale));\u001b[0m\n2026-12-06T15:21:01.1245091Z \u001b[36;1m      canvas.getContext(\"2d\").drawImage(image,0,0,canvas.width,canvas.height);\u001b[0m\n2026-12-06T15:21:01.1245773Z \u001b[36;1m      const blob = await new Promise(resolve => canvas.toBlob(resolve,\"image/webp\",0.88));\u001b[0m\n2026-12-06T15:21:01.1246424Z \u001b[36;1m      if (!blob || blob.size > 5242880) throw Error(\"Не удалось подготовить фото размером до 5 МБ.\");\u001b[0m\n2026-12-06T15:21:01.1246955Z \u001b[36;1m      if (!current()) return;\u001b[0m\n2026-12-06T15:21:01.1247300Z \u001b[36;1m      await signIn();\u001b[0m\n2026-12-06T15:21:01.1247637Z \u001b[36;1m      if (!current()) return;\u001b[0m\n2026-12-06T15:21:01.1248137Z \u001b[36;1m      const ext = {\"image/webp\":\"webp\",\"image/png\":\"png\",\"image/jpeg\":\"jpg\"}[blob.type];\u001b[0m\n2026-12-06T15:21:01.1248761Z \u001b[36;1m      if (!ext) throw Error(\"Браузер не поддерживает сохранение этого изображения.\");\u001b[0m\n2026-12-06T15:21:01.1249575Z \u001b[36;1m      const key = state.session.userId+\"/\"+crypto.randomUUID()+\".\"+ext;\u001b[0m\n2026-12-06T15:21:01.1250068Z \u001b[36;1m      status(\"Загружаю фото…\");\u001b[0m\n2026-12-06T15:21:01.1251037Z \u001b[36;1m      await fetchJSON(apiRoot()+\"/storage/v1/object/limb-board-photos/\"+key,{method:\"POST\",headers:{apikey:C.publicKey,Authorization:\"Bearer \"+state.session.token,\"Content-Type\":blob.type,\"x-upsert\":\"false\"},body:blob});\u001b[0m\n2026-12-06T15:21:01.1252061Z \u001b[36;1m      uploaded = key;\u001b[0m\n2026-12-06T15:21:01.1252389Z \u001b[36;1m      if (!current()) {\u001b[0m\n2026-12-06T15:21:01.1253339Z \u001b[36;1m        await fetchJSON(apiRoot()+\"/storage/v1/object/limb-board-photos\",{method:\"DELETE\",headers:{apikey:C.publicKey,Authorization:\"Bearer \"+state.session.token,\"Content-Type\":\"application/json\"},body:JSON.stringify({prefixes:[key]})});\u001b[0m\n2026-12-06T15:21:01.1254285Z \u001b[36;1m        return;\u001b[0m\n2026-12-06T15:21:01.1254617Z \u001b[36;1m      }\u001b[0m\n2026-12-06T15:21:01.1254935Z \u001b[36;1m      state.historyKey = null;\u001b[0m\n2026-12-06T15:21:01.1255383Z \u001b[36;1m      $(\"bn-width\").dispatchEvent(new Event(\"input\",{bubbles:true}));\u001b[0m\n2026-12-06T15:21:01.1256010Z \u001b[36;1m      state.draft.payload.photo = apiRoot()+\"/storage/v1/object/public/limb-board-photos/\"+key;\u001b[0m\n2026-12-06T15:21:01.1256572Z \u001b[36;1m      state.draft.payload.ratio = ratio;\u001b[0m\n2026-12-06T15:21:01.1257088Z \u001b[36;1m      state.draft.payload.stickers.forEach(sticker => boundSticker(sticker,ratio));\u001b[0m\n2026-12-06T15:21:01.1257779Z \u001b[36;1m      bounded(state.draft); photoSizeReset(); state.historyKey = null;\u001b[0m\n2026-12-06T15:21:01.1258460Z \u001b[36;1m      $(\"bn-papers\").querySelectorAll(\".bn-paper-choice\").forEach(button => button.setAttribute(\"aria-pressed\",\"false\"));\u001b[0m\n2026-12-06T15:21:01.1259339Z \u001b[36;1m      status(\"Фото заменило бумагу. Текст и стикеры можно добавить поверх.\");\u001b[0m\n2026-12-06T15:21:01.1259888Z \u001b[36;1m    } catch (error) {if (current()) status(\"Фото не загружено: \"+error.message);}\u001b[0m\n2026-12-06T15:21:01.1260348Z \u001b[36;1m    finally {\u001b[0m\n2026-12-06T15:21:01.1260756Z \u001b[36;1m      if (objectUrl) URL.revokeObjectURL(objectUrl);\u001b[0m\n2026-12-06T15:21:01.1261297Z \u001b[36;1m      photoBusy=false;photoButton.disabled=false;photoInput.value=\"\";syncToolbar();\u001b[0m\n2026-12-06T15:21:01.1261852Z \u001b[36;1m    }\u001b[0m\n2026-12-06T15:21:01.1262127Z \u001b[36;1m  });\u001b[0m\n2026-12-06T15:21:01.1262534Z \u001b[36;1m  /* END_LIMB_BOARD_PHOTO_V1 */\u001b[0m\n2026-12-06T15:21:01.1262901Z \u001b[36;1m'''\u001b[0m\n2026-12-06T15:21:01.1263363Z \u001b[36;1mfeature='\\n'.join(line[10:] if line.startswith('          ') else line for line in feature.split('\\n'))\u001b[0m\n2026-12-06T15:21:01.1263900Z \u001b[36;1manchor='  function mine(row) {'\u001b[0m\n2026-12-06T15:21:01.1264380Z \u001b[36;1massert s.count(old)==1 and s.count(anchor)==1,'Expected source anchors missing'\u001b[0m\n2026-12-06T15:21:01.1265017Z \u001b[36;1massert s.count('      width: 420,\\n      payload:')==1,'Initial width anchor changed'\u001b[0m\n2026-12-06T15:21:01.1265769Z \u001b[36;1ms=s.replace(old,new).replace(anchor,feature+'\\n'+anchor).replace('      width: 420,\\n      payload:','      width: 120,\\n      payload:')\u001b[0m\n2026-12-06T15:21:01.1266486Z \u001b[36;1mtemp=path.with_suffix('.candidate.js');temp.write_text(s,encoding='utf-8')\u001b[0m\n2026-12-06T15:21:01.1267068Z \u001b[36;1msubprocess.run(['node','--check',str(temp)],check=True);temp.replace(path)\u001b[0m\n2026-12-06T15:21:01.1273143Z shell: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python {0}\n2026-12-06T15:21:01.1273653Z env:\n2026-12-06T15:21:01.1274009Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64\n2026-12-06T15:21:01.1274502Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig\n2026-12-06T15:21:01.1275056Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64\n2026-12-06T15:21:01.1275494Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64\n2026-12-06T15:21:01.1275974Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64\n2026-12-06T15:21:01.1276424Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib\n2026-12-06T15:21:01.1276823Z ##[endgroup]",
+    "install/6_Browser checks with fully mocked Supabase.txt": "2026-12-06T15:21:03.3010338Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(74)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3011399Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(62)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3020093Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(76)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3040373Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(75)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3062502Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(78)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3086458Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(80)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3087590Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(81)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3117603Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(83)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3141511Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(84)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3177024Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(85)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3203337Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(86)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3231726Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(88)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3239756Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(91)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3261895Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(92)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3276023Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(94)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3293130Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(95)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3306857Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(97)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3315140Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(99)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3325595Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(101)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3339316Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(96)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3345643Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(105)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3357553Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(106)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3400786Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(109)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3462409Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(112)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3463836Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(113)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3465949Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(114)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3467040Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(117)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3490157Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(118)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3520957Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(119)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3540184Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(120)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3562713Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(121)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3563810Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(122)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:03.3564877Z 127.0.0.1 - - [06/Dec/2026 15:21:03] \"GET /assets/doska/Sticker%20(124)%201.webp HTTP/1.1\" 200 -\n2026-12-06T15:21:32.7728282Z Traceback (most recent call last):\n2026-12-06T15:21:32.7738370Z   File \"/home/runner/work/_temp/6a8f7914-0b8c-4564-8699-88dc247aeed3.py\", line 42, in <module>\n2026-12-06T15:21:32.7740192Z     upload()\n2026-12-06T15:21:32.7741705Z   File \"/home/runner/work/_temp/6a8f7914-0b8c-4564-8699-88dc247aeed3.py\", line 39, in upload\n2026-12-06T15:21:32.7742830Z     page.wait_for_selector('#bn-preview .bn-photo')\n2026-12-06T15:21:32.7745277Z   File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/sync_api/_generated.py\", line 21403, in wait_for_selector\n2026-12-06T15:21:32.7761866Z     self._sync(\n2026-12-06T15:21:32.7762896Z   File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_sync_base.py\", line 124, in _sync\n2026-12-06T15:21:32.7763987Z     return task.result()\n2026-12-06T15:21:32.7764528Z            ^^^^^^^^^^^^^\n2026-12-06T15:21:32.7765462Z   File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/page.py\", line 464, in wait_for_selector\n2026-12-06T15:21:32.7766521Z     return await self._main_frame.wait_for_selector(\n2026-12-06T15:21:32.7767186Z            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n2026-12-06T15:21:32.7768227Z   File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/frame.py\", line 418, in wait_for_selector\n2026-12-06T15:21:32.7769372Z     result = await self._channel.waitForSelector(\n2026-12-06T15:21:32.7769869Z              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n2026-12-06T15:21:32.7771299Z   File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/channel_owner.py\", line 398, in _mapped\n2026-12-06T15:21:32.7772331Z     return mapper(await awaitable)\n2026-12-06T15:21:32.7772898Z                   ^^^^^^^^^^^^^^^\n2026-12-06T15:21:32.7774044Z   File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/channel_owner.py\", line 387, in finish\n2026-12-06T15:21:32.7774991Z     raise e from None\n2026-12-06T15:21:32.7775956Z   File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/channel_owner.py\", line 352, in finish\n2026-12-06T15:21:32.7776998Z     result = await zone.run_async(lambda: awaitable)\n2026-12-06T15:21:32.7777659Z              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n2026-12-06T15:21:32.7778643Z   File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/utils/zones.py\", line 58, in run_async\n2026-12-06T15:21:32.7779688Z     return await func()\n2026-12-06T15:21:32.7780187Z            ^^^^^^^^^^^^\n2026-12-06T15:21:32.7780870Z playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 30000ms exceeded.\n2026-12-06T15:21:32.7781718Z Call log:\n2026-12-06T15:21:32.7782233Z   - waiting for locator(\"#bn-preview .bn-photo\") to be visible\n2026-12-06T15:21:32.7782679Z \n2026-12-06T15:21:32.8228343Z ##[error]Process completed with exit code 1."
+  }
+}
