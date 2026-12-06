@@ -1,0 +1,240 @@
+name: Verified code cleanup
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cleanup-code.yml']
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: verified-cleanup
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated check tools
+        run: |
+          python -m pip install playwright pillow
+          python -m playwright install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/cleanup-tools" @babel/parser@7 @babel/traverse@7 @babel/generator@7 postcss@8 prettier@3
+      - name: Prepare visual regression capture
+        shell: python
+        run: |
+          import os, pathlib
+          script = r'''
+          import functools, http.server, json, os, pathlib, sys, threading
+          from playwright.sync_api import sync_playwright
+          stage = sys.argv[1]
+          out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'cleanup-results'
+          out.mkdir(exist_ok=True)
+          server = http.server.ThreadingHTTPServer(('127.0.0.1',8090),http.server.SimpleHTTPRequestHandler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          result = {}
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              for w,h in [(1440,1000),(390,844),(844,390)]:
+                  context = browser.new_context(viewport={'width':w,'height':h},screen={'width':w,'height':h},has_touch=w!=1440,is_mobile=w!=1440,reduced_motion='reduce',service_workers='block')
+                  context.route('**/*',lambda r: r.continue_() if r.request.method in ('GET','HEAD') and r.request.url.startswith('http://127.0.0.1:8090/') else r.abort())
+                  routes = ['home','bible','bible/origin','bible/rules','bible/timeline','bible/duty','maps','maps/limb','maps/house','characters','character/chan/profile','custom-character','board']
+                  for route in routes:
+                      page = context.new_page()
+                      errors = []
+                      page.on('pageerror',lambda e: errors.append(str(e)))
+                      page.goto('http://127.0.0.1:8090/#'+route,wait_until='load')
+                      page.wait_for_timeout(600)
+                      page.add_style_tag(content='*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.type-char{visibility:visible!important}.type-cursor{display:none!important}')
+                      page.evaluate('''() => {document.querySelectorAll('img').forEach(i=>i.loading='eager');}''')
+                      page.evaluate('''async () => {await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));}''')
+                      page.wait_for_timeout(400)
+                      variants = 3 if route=='bible/duty' else 1
+                      for variant in range(variants):
+                          key = f'{w}-{route.replace("/","-")}-{variant}'
+                          if variant:
+                              page.locator('#duty-schedule .ds-pager button').last.click()
+                          page.screenshot(path=str(out/f'{stage}-{key}.png'),full_page=True,animations='disabled')
+                          result[key] = {'errors':list(errors),'visible':page.locator('#main > .page:visible').count()}
+                      if stage=='before' and route=='home' and w==1440:
+                          styles=page.locator('style[id]').evaluate_all('(nodes)=>Object.fromEntries(nodes.map(n=>[n.id,n.textContent]))')
+                          (out/'inline-styles.json').write_text(json.dumps(styles),encoding='utf-8')
+                      if stage=='after' and route=='character/chan/profile' and w==1440:
+                          pager=page.locator('#character .character-pager')
+                          pager.evaluate('(e)=>e.scrollIntoView({block:"center",behavior:"instant"})')
+                          top=pager.bounding_box()['y']
+                          page.locator('[data-person-view="mood"]').click()
+                          page.wait_for_function('document.querySelector("#character-sheet .sheet-image")?.src.includes("Mudbord_")')
+                          page.wait_for_timeout(200)
+                          assert abs(pager.bounding_box()['y']-top)<4
+                      if stage=='after' and route=='bible/origin':
+                          page.locator('.skip-link').focus()
+                          page.keyboard.press('Enter')
+                          assert page.evaluate('location.hash')=='#bible/origin'
+                          assert page.evaluate('document.activeElement.id')=='main'
+                      page.close()
+                  context.close()
+              browser.close()
+          server.shutdown()
+          (out/f'{stage}.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
+          '''
+          import textwrap
+          pathlib.Path(os.environ['RUNNER_TEMP'],'capture-cleanup.py').write_text(textwrap.dedent(script),encoding='utf-8')
+      - name: Capture current appearance
+        run: python "$RUNNER_TEMP/capture-cleanup.py" before
+      - name: Remove obsolete code and consolidate layout styles
+        id: refactor
+        env:
+          TOOLS: ${{ runner.temp }}/cleanup-tools/node_modules
+        shell: bash
+        run: |
+          node <<'JS'
+          const fs=require('fs'),p=process.env.TOOLS;
+          const parser=require(p+'/@babel/parser'),traverse=require(p+'/@babel/traverse').default,gen=require(p+'/@babel/generator').default,postcss=require(p+'/postcss'),prettier=require(p+'/prettier');
+          const crypto=require('crypto');
+          const expected={'app.js':'4b2f781327a7f50044242bf7c70f070037c9ac98','styles.css':'32c9fa3eae8f015723c26a053194fb663ace1eab','index.html':'3eb738c078fddff718b5860cdf51f2691cff09d3','fixes.js':'d5acc272a639be4871ac169e2476ca25a5f134da','fixes-2.js':'6a4f212d562ea0efcca9303061105da1db374397'};
+          for(const [file,sha] of Object.entries(expected)){const b=fs.readFileSync(file);if(crypto.createHash('sha1').update(Buffer.from('blob '+b.length+'\0')).update(b).digest('hex')!==sha)throw Error('Source changed: '+file);}
+          const read=f=>fs.readFileSync(f,'utf8');
+          function cut(s,a,b){const x=s.indexOf(a),y=s.indexOf(b,x+a.length);if(x<0||y<0)throw Error('Missing cleanup boundary: '+a);return s.slice(0,x)+s.slice(y);}
+          let app=read('app.js');
+          app=cut(app,'  D.sections.forEach(section => {','  function personPath');
+          app=cut(app,'  function renderCover() {','  bindStaticImage($("#house-image"), D.maps.house.file);');
+          app=cut(app,'  const viewport = $("#map-viewport");','  if (!D.readerMaterials.length) {');
+          app=cut(app,'  function switchPersonView() {','  function goToPerson');
+          app=cut(app,'    if (D.showCoverCarousel) {','    return list;');
+          app=app.replace('  renderCover();\n','').replace('    let mapMode = null;\n','').replace('        mapMode = parts[1];\n','');
+          const aa=parser.parse(app);
+          traverse(aa,{VariableDeclarator(q){if(q.node.id.name==='state'){q.node.init.properties=q.node.init.properties.filter(x=>['person','personView'].includes(x.key.name));}}});
+          let one=read('fixes.js'),two=read('fixes-2.js');
+          one=one.replace('  D.showCoverCarousel = false;','');
+          const old='const hand = makeHandLink(section.href, `Открыть раздел: ${section.title}`);';
+          if(!one.includes(old))throw Error('Home card builder changed');
+          one=one.replace(old,'const hand = document.createElement("a"); hand.className="open-image-link"; hand.href=section.href; hand.setAttribute("aria-label", `Открыть раздел: ${section.title}`); const button=new Image(); button.src="assets/buttons/open.webp"; button.alt=""; button.decoding="async"; hand.append(button);');
+          const begin=two.indexOf('  document\n    .querySelectorAll("#home .section-cards .hand-open-link")');
+          const end=two.indexOf('\n})();',begin);
+          if(begin<0||end<0)throw Error('Old home button replacement changed');
+          two=two.slice(0,begin)+two.slice(end);
+          const inline=JSON.parse(read(process.env.RUNNER_TEMP+'/cleanup-results/inline-styles.json'));
+          const extracted=[],ids=[];
+          function stripStyles(source){
+            const ast=parser.parse(source);
+            traverse(ast,{VariableDeclarator(q){
+              const init=q.node.init;
+              if(init?.type!=='CallExpression'||init.callee.type!=='MemberExpression'||init.callee.object.name!=='document'||init.callee.property.name!=='createElement'||init.arguments[0]?.value!=='style')return;
+              const binding=q.scope.getBinding(q.node.id.name),remove=new Set();let id;
+              for(const ref of binding.referencePaths){
+                const parent=ref.parentPath;
+                if(parent.isMemberExpression()&&parent.get('object')===ref){
+                  const assign=parent.parentPath;
+                  if(!assign.isAssignmentExpression()||!['id','textContent'].includes(parent.node.property.name))throw Error('Nonstatic style usage');
+                  if(parent.node.property.name==='id')id=assign.node.right.value;
+                  remove.add(assign.parentPath);
+                }else if(parent.isCallExpression()&&parent.parentPath.isExpressionStatement()&&['append','appendChild'].includes(parent.node.callee.property?.name))remove.add(parent.parentPath);
+                else throw Error('Unsupported style reference');
+              }
+              if(!id||!(id in inline))throw Error('Uncaptured layout CSS: '+id);
+              ids.push(id);extracted.push(inline[id]);
+              for(const node of remove)node.remove();
+              if(q.parentPath.node.declarations.length!==1)throw Error('Mixed style declaration');
+              q.parentPath.remove();
+            }});
+            return gen(ast,{comments:false}).code;
+          }
+          const layout=stripStyles(one)+'\n'+stripStyles(two);
+          function pruneCSS(source){
+            const root=postcss.parse(source),parents=new Map();
+            root.walkRules(rule=>{let selectors=parents.get(rule.parent);if(!selectors)parents.set(rule.parent,selectors=new Map());let seen=selectors.get(rule.selector);if(!seen)selectors.set(rule.selector,seen=new Map());rule.walkDecls(decl=>{const key=decl.prop.startsWith('--')?decl.prop:decl.prop.toLowerCase();const earlier=seen.get(key);if(earlier&&(!earlier.important||decl.important))earlier.remove();if(!earlier||!earlier.important||decl.important)seen.set(key,decl);});});
+            root.walkComments(c=>c.remove());root.walkRules(r=>{if(!r.nodes.length)r.remove();});return root.toString();
+          }
+          let html=read('index.html');
+          html=html.replace(/      <section id="cover-section"[\s\S]*?      <\/section>\n/,'');
+          html=html.replace(/    <section id="map-view"[\s\S]*?    <\/section>/,'    <section id="map-view" class="page map-page" hidden><h1>Карта Лимба</h1></section>');
+          if(html.includes('id="cover-section"')||html.includes('id="map-viewport"'))throw Error('Legacy markup remains');
+          html=html.replace('./fixes.js','./layout.js?v=cleanup-1').replace(/^.*<script src="\.\/fixes-2.js" defer><\/script>\r?\n/m,'');
+          html=html.replace('./styles.css?v=priority-nav-1','./styles.css?v=cleanup-1').replace('./app.js?v=priority-nav-1','./app.js?v=cleanup-1');
+          const link='  <link rel="stylesheet" href="./house-pins.css?v=4">';
+          if(!html.includes(link))throw Error('Stylesheet insertion point changed');
+          html=html.replace(link,link+'\n  <link rel="stylesheet" href="./layout.css?v=cleanup-1">');
+          (async()=>{
+            fs.writeFileSync('app.js',await prettier.format(gen(aa,{comments:false}).code,{parser:'babel'}));
+            fs.writeFileSync('layout.js',await prettier.format(layout,{parser:'babel'}));
+            fs.writeFileSync('layout.css',await prettier.format(pruneCSS(extracted.join('\n')),{parser:'css'}));
+            fs.writeFileSync('styles.css',await prettier.format(pruneCSS(read('styles.css')),{parser:'css'}));
+            fs.writeFileSync('index.html',html);
+            for(const f of ['fixes.js','fixes-2.js','.github/workflows/extend-board.yml','.github/workflows/connect-chapter22.yml','.github/workflows/priority-navigation.yml','.github/workflows/priority-navigation-status.yml','.github/workflows/cleanup-code.yml'])fs.unlinkSync(f);
+            fs.writeFileSync(process.env.RUNNER_TEMP+'/cleanup-results/refactor.json',JSON.stringify({extractedStyleIds:ids,removedLegacyMap:true,removedCarousel:true,removedDuplicateHomeBuild:true},null,2));
+          })().catch(e=>{console.error(e);process.exit(1);});
+          JS
+          for file in *.js; do node --check "$file"; done
+          git diff --check
+      - name: Capture cleaned version
+        run: python "$RUNNER_TEMP/capture-cleanup.py" after
+      - name: Compare rendering and runtime errors
+        id: compare
+        shell: python
+        run: |
+          import json, os, pathlib
+          from PIL import Image, ImageChops
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'cleanup-results'
+          before=json.loads((root/'before.json').read_text())
+          after=json.loads((root/'after.json').read_text())
+          changes={}
+          for key,value in before.items():
+              assert after[key]['visible']==value['visible'],key+' visibility changed'
+              assert set(after[key]['errors'])<=set(value['errors']),key+' new JavaScript errors'
+              a=Image.open(root/f'before-{key}.png').convert('RGB')
+              b=Image.open(root/f'after-{key}.png').convert('RGB')
+              assert a.size==b.size,key+' page dimensions changed'
+              diff=ImageChops.difference(a,b)
+              changed=sum(max(pixel)>12 for pixel in diff.getdata())/(a.width*a.height)
+              changes[key]=changed
+              assert changed<=0.001,key+f' visual difference {changed:.3%}'
+          (root/'comparison.json').write_text(json.dumps(changes,indent=2))
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: code-cleanup-comparison
+          path: ${{ runner.temp }}/cleanup-results/
+          retention-days: 7
+      - name: Save verified cleanup
+        id: save
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- app.js styles.css index.html layout.js layout.css fixes.js fixes-2.js .github/workflows/extend-board.yml .github/workflows/connect-chapter22.yml .github/workflows/priority-navigation.yml .github/workflows/priority-navigation-status.yml .github/workflows/cleanup-code.yml
+          git commit -m 'refactor: consolidate layout and remove superseded interface code'
+          git push origin HEAD:main
+      - name: Record outcome for assistant
+        if: always()
+        env:
+          REFACTOR: ${{ steps.refactor.outcome }}
+          COMPARE: ${{ steps.compare.outcome }}
+          SAVE: ${{ steps.save.outcome }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git reset --hard origin/main
+          python - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path('maintenance/code-cleanup-status.json');p.parent.mkdir(exist_ok=True)
+          p.write_text(json.dumps({key:os.environ.get(key) for key in ['REFACTOR','COMPARE','SAVE']},indent=2)+'\n')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- maintenance/code-cleanup-status.json
+          if ! git diff --cached --quiet; then git commit -m 'chore: record code cleanup outcome'; git push origin HEAD:main; fi
+      - name: Request Pages rebuild
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST repos/${{ github.repository }}/pages/builds
