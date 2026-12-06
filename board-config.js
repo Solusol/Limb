@@ -106,6 +106,12 @@ window.LIMB_BOARD = {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
+  const paperChoiceStyle = document.createElement("style");
+  paperChoiceStyle.textContent = `
+    #bn-papers .bn-paper-choice:has(img[src$="new/Paper 8.webp"]),
+    #bn-papers .bn-paper-choice:has(img[src$="new/Paper%208.webp"]) {display:none!important;}
+  `;
+  document.head.append(paperChoiceStyle);
   const editor = document.querySelector("#bn-editor");
   const preview = document.querySelector("#bn-preview");
   const width = document.querySelector("#bn-width");
