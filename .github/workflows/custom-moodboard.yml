@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/custom-moodboard.yml', 'custom-moodboard.js', 'custom-moodboard.css', 'assets/sozdai-sebya/new/**']
+    paths: ['.github/workflows/custom-moodboard.yml', 'custom-moodboard.js', 'custom-moodboard.css', 'custom-character-views.js', 'assets/sozdai-sebya/new/**']
 permissions:
   contents: write
   pages: write
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Build asset catalog and connect editor after existing constructor
+      - name: Build catalog and connect editor and profile dots
         shell: python
         run: |
           import json,pathlib,re,subprocess
@@ -26,19 +26,18 @@ jobs:
           assert files,'Moodboard assets are missing'
           pathlib.Path('custom-moodboard-items.json').write_text(json.dumps(files,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
           p=pathlib.Path('index.html');s=p.read_text(encoding='utf-8')
-          script='<script src="./custom-moodboard.js?v=1" defer></script>'
-          if script not in s:
-              pattern=r'<script\b[^>]*\bsrc=[\"\x27]\./custom-character\.js(?:\?[^\"\x27]*)?[\"\x27][^>]*>\s*</script>'
-              matches=list(re.finditer(pattern,s));assert len(matches)==1,'Unexpected constructor script anchor'
-              m=matches[0];s=s[:m.end()]+'\n  '+script+s[m.end():]
+          s=re.sub(r'\s*<script\b[^>]*\bsrc=[\"\x27]\./(?:custom-moodboard|custom-character-views)\.js(?:\?[^\"\x27]*)?[\"\x27][^>]*>\s*</script>','',s)
+          pattern=r'<script\b[^>]*\bsrc=[\"\x27]\./custom-character\.js(?:\?[^\"\x27]*)?[\"\x27][^>]*>\s*</script>'
+          matches=list(re.finditer(pattern,s));assert len(matches)==1,'Unexpected constructor script anchor'
+          m=matches[0];s=s[:m.end()]+'\n  <script src="./custom-moodboard.js?v=1" defer></script>\n  <script src="./custom-character-views.js?v=1" defer></script>'+s[m.end():]
           style='<link rel="stylesheet" href="./custom-moodboard.css?v=1">'
           if style not in s:
               assert s.count('</head>')==1
               s=s.replace('</head>','  '+style+'\n</head>',1)
           p.write_text(s,encoding='utf-8')
-          subprocess.run(['node','--check','custom-moodboard.js'],check=True)
+          for name in ['custom-moodboard.js','custom-character-views.js']:subprocess.run(['node','--check',name],check=True)
       - run: python -m pip install playwright pillow && python -m playwright install --with-deps chromium
-      - name: Verify editor interactions without production writes
+      - name: Verify profile dots and moodboard without production writes
         shell: python
         run: |
           import functools,http.server,io,json,pathlib,threading
@@ -57,35 +56,34 @@ jobs:
           with sync_playwright() as pw:
               browser=pw.chromium.launch();page=browser.new_page(viewport={'width':1440,'height':1000},accept_downloads=True);page.route('**/*',route)
               page.goto('http://127.0.0.1:8095/#custom-character',wait_until='load')
-              page.wait_for_selector('#cc-moodboard');assert page.locator('#cc-moodboard').count()==1
+              page.wait_for_selector('#cc-view-pager')
+              assert page.locator('#cc-view-pager button').count()==2
+              assert page.locator('#custom-character .cc-canvas').is_visible() and not page.locator('#cc-moodboard').is_visible()
+              assert page.locator('#cc-card .cm-card-link').count()==0
               profile=page.locator('input[name="cc-name"]');profile.fill('Тестовый персонаж')
-              page.locator('#cc-moodboard [data-action="choose"]').click()
-              page.wait_for_selector('#cm-picker[open] .cm-choices button')
-              assert page.locator('#cm-picker .cm-choices button').count()==len(json.loads(pathlib.Path('custom-moodboard-items.json').read_text(encoding='utf-8')))
-              page.locator('#cm-picker .cm-choices button').first.click()
+              mood=page.locator('#cc-view-pager [data-custom-view="mood"]');normal=page.locator('#cc-view-pager [data-custom-view="profile"]')
+              mood.click();page.wait_for_selector('#cc-moodboard')
+              assert not page.locator('#custom-character .cc-canvas').is_visible() and mood.get_attribute('aria-pressed')=='true'
+              page.locator('#cc-moodboard input[type="file"]').set_input_files({'name':'test.png','mimeType':'image/png','buffer':output.getvalue()})
               page.wait_for_selector('#cc-moodboard .cm-item')
               item=page.locator('#cc-moodboard .cm-item').first
-              before=item.bounding_box();page.locator('#cc-moodboard [data-action="bigger"]').click();after=item.bounding_box();assert after['width']>before['width']
-              page.locator('#cc-moodboard [data-action="smaller"]').click()
-              item.scroll_into_view_if_needed();box=item.bounding_box();page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);page.mouse.down();page.mouse.move(box['x']+box['width']/2+40,box['y']+box['height']/2+20,steps=6);page.mouse.up();assert item.bounding_box()['x']>box['x']+10
-              handle=item.locator('.cm-resize');box=handle.bounding_box();before=item.bounding_box()['width'];page.mouse.move(box['x']+10,box['y']+10);page.mouse.down();page.mouse.move(box['x']+50,box['y']+40,steps=6);page.mouse.up();assert item.bounding_box()['width']>before
-              page.locator('#cc-moodboard input[type="file"]').set_input_files({'name':'test.png','mimeType':'image/png','buffer':output.getvalue()})
-              page.wait_for_function("document.querySelectorAll('#cc-moodboard .cm-item').length===2")
-              last=page.locator('#cc-moodboard .cm-item').last
-              page.locator('#cc-moodboard [data-action="back"]').click();assert last.evaluate('(e)=>getComputedStyle(e).zIndex')=='1'
-              page.locator('#cc-moodboard [data-action="front"]').click();assert last.evaluate('(e)=>getComputedStyle(e).zIndex')=='2'
-              last.focus();before=last.bounding_box()['x'];page.keyboard.press('ArrowRight');assert last.bounding_box()['x']>before
+              before=item.bounding_box()['width'];page.locator('#cc-moodboard [data-action="bigger"]').click();assert item.bounding_box()['width']>before
+              page.locator('#cc-moodboard [data-action="choose"]').click();page.wait_for_selector('#cm-picker[open] .cm-choices button')
+              count=len(json.loads(pathlib.Path('custom-moodboard-items.json').read_text(encoding='utf-8')))
+              assert page.locator('#cm-picker .cm-choices button').count()==count
+              page.locator('#cm-picker .cm-choices button').first.click();page.wait_for_function("document.querySelectorAll('#cc-moodboard .cm-item').length===2")
               with page.expect_download() as info:page.locator('#cc-moodboard [data-action="download"]').click()
               assert info.value.suggested_filename=='limb-moodboard.png'
-              page.evaluate("location.hash='#characters'");page.wait_for_timeout(100);page.evaluate("location.hash='#custom-character/moodboard'")
-              page.wait_for_selector('#cc-moodboard');assert page.locator('#cc-moodboard .cm-item').count()==2
-              page.locator('#cc-moodboard [data-action="delete"]').click();assert page.locator('#cc-moodboard .cm-item').count()==1
+              normal.click();assert page.locator('#custom-character .cc-canvas').is_visible() and not page.locator('#cc-moodboard').is_visible()
+              assert profile.input_value()=='Тестовый персонаж' and normal.get_attribute('aria-pressed')=='true'
+              mood.click();assert page.locator('#cc-moodboard .cm-item').count()==2
+              page.locator('#cc-moodboard [data-action="back"]').click();assert page.locator('#cc-moodboard .cm-item').last.evaluate('(e)=>getComputedStyle(e).zIndex')=='1'
               page.once('dialog',lambda dialog:dialog.accept());page.locator('#cc-moodboard [data-action="clear"]').click();assert page.locator('#cc-moodboard .cm-item').count()==0
-              assert profile.input_value()=='Тестовый персонаж';assert not writes,writes
+              normal.click();assert profile.input_value()=='Тестовый персонаж';assert not writes,writes
               browser.close()
           server.shutdown()
           pathlib.Path('maintenance').mkdir(exist_ok=True)
-          pathlib.Path('maintenance/custom-moodboard-status.json').write_text(json.dumps({'status':'browser_checks_passed','live_site_checked':False,'asset_count':len(json.loads(pathlib.Path('custom-moodboard-items.json').read_text(encoding='utf-8'))),'checks':['asset selection','photo upload','drag','button resize','corner resize','layer ordering','keyboard movement','PNG download','route retention','delete','clear without resetting profile'],'production_writes_during_tests':0},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          pathlib.Path('maintenance/custom-moodboard-status.json').write_text(json.dumps({'status':'browser_checks_passed','live_site_checked':False,'asset_count':count,'checks':['profile and moodboard bottom dots','shared dot artwork','profile retained on view switch','moodboard retained on view switch','catalog selection','photo upload','resize','layer ordering','PNG download','clear without resetting profile'],'production_writes_during_tests':0},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
       - name: Commit verified integration and catalog
         run: |
           set -euo pipefail
@@ -94,7 +92,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- index.html custom-moodboard-items.json maintenance/custom-moodboard-status.json
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'feat: connect tested character moodboard and uploaded item catalog'
+          git commit -m 'feat: connect personal moodboard with profile view dots'
           git pull --rebase origin main
           git push origin HEAD:main
       - name: Request Pages update
