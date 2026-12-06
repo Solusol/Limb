@@ -1,0 +1,12 @@
+{
+  "status": "browser_checks_passed",
+  "mocked_backend": true,
+  "live_site_checked": false,
+  "checks": [
+    "blank paper without text stickers or photo can be placed",
+    "blank payload published to mocked backend",
+    "blank paper restored after reload",
+    "no added validation message element"
+  ],
+  "production_writes_during_tests": 0
+}
