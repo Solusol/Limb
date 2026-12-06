@@ -1,0 +1,103 @@
+name: Fix board management authentication
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fix-board-management-auth.yml']
+permissions:
+  contents: write
+  pages: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Load authentication bridge before board management
+        shell: python
+        run: |
+          import pathlib,subprocess
+          p=pathlib.Path('board-config.js');s=p.read_text(encoding='utf-8')
+          old='import("./board-open.js?v=1").catch(error => console.error("Управление доской:", error));'
+          new='import("./board-open-auth.js?v=1").then(() => import("./board-open.js?v=1")).catch(error => console.error("Управление доской:", error));'
+          assert s.count(old)==1 or s.count(new)==1
+          p.write_text(s.replace(old,new),encoding='utf-8')
+          p=pathlib.Path('index.html');s=p.read_text(encoding='utf-8')
+          old='./board-config.js?v=photo-site-v2';new='./board-config.js?v=open-auth-v1'
+          assert s.count(old)==1 or s.count(new)==1
+          p.write_text(s.replace(old,new),encoding='utf-8')
+          for name in ['board-config.js','board-open.js','board-open-auth.js']:subprocess.run(['node','--check',name],check=True)
+      - run: python -m pip install playwright && python -m playwright install --with-deps chromium
+      - name: Verify 23 pending edits survive failure and save after live module import
+        shell: python
+        run: |
+          import functools,http.server,json,pathlib,threading
+          from playwright.sync_api import sync_playwright
+          root='https://quwquigejhdkymoydjji.supabase.co'
+          rows=[{'id':f'00000000-0000-4000-8000-{i:012d}','x':100,'y':i*150,'width':120,'version':1,'is_visible':True,'payload':{'kind':'note','paperId':'p01','ratio':1.414,'text':'','font':4.5,'tx':0.12,'ty':0.12,'stickers':[]}} for i in range(1,24)]
+          auth=[];calls=[];errors=[]
+          notes=''.join('<div class="bn-note" data-id="'+r['id']+'"><p class="bn-note-text"></p></div>' for r in rows)
+          html='<script>window.LIMB_BOARD='+json.dumps({'supabaseUrl':root,'publicKey':'mock-only','captchaSiteKey':''})+'</script><section id="bulletin-board"><div id="bn-board-view"><div id="bn-world">'+notes+'</div></div></section><script src="/board-open.js"></script>'
+          def route(r):
+              u=r.request.url
+              if u=='http://127.0.0.1:8097/test.html':r.fulfill(status=200,content_type='text/html',body=html);return
+              if u.startswith('http://127.0.0.1:8097/'):r.continue_();return
+              headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS'}
+              def reply(data,status=200):r.fulfill(status=status,content_type='application/json',body=json.dumps(data),headers=headers)
+              if not u.startswith(root+'/'):r.abort();return
+              if r.request.method=='OPTIONS':reply({},204);return
+              if '/auth/v1/' in u:
+                  auth.append(u);reply({'access_token':'mock-auth-token','refresh_token':'mock-refresh','expires_in':3600,'user':{'id':'11111111-1111-4111-8111-111111111111'}});return
+              if '/rest/v1/limb_board_notes?' in u:reply(rows);return
+              if u.endswith('/rest/v1/rpc/limb_board_open_save'):
+                  calls.append(r.request.headers.get('authorization'))
+                  if calls[-1]!='Bearer mock-auth-token':reply({'message':'Нужно подключить гостевой сеанс.'},400);return
+                  body=r.request.post_data_json;row=next(x for x in rows if x['id']==body['p_id'])
+                  assert row['version']==body['p_version']
+                  row.update(body['p_patch']);row['version']+=1;reply(row);return
+              if u.endswith('/rest/v1/rpc/unrelated'):
+                  assert 'authorization' not in r.request.headers
+                  reply({});return
+              r.abort()
+          server=http.server.ThreadingHTTPServer(('127.0.0.1',8097),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(pathlib.Path.cwd())))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch();page=browser.new_page()
+              page.route('**/*',route);page.on('pageerror',lambda e:errors.append(str(e)))
+              page.goto('http://127.0.0.1:8097/test.html',wait_until='load')
+              page.evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE',ctrlKey:true,altKey:true,shiftKey:true,bubbles:true}))")
+              page.wait_for_selector('#bn-world.bn-open-mode')
+              page.evaluate("""() => {for(const note of document.querySelectorAll('#bn-world .bn-note')){note.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));const form=document.querySelector('#bn-open-dialog form');form.elements.namedItem('width').value='180';form.requestSubmit();}}""")
+              page.locator('#bn-open-tools [data-save]').click()
+              page.wait_for_function("document.querySelector('#bn-open-tools span').textContent.includes('Несохранённых записок: 23')")
+              assert all(r['version']==1 for r in rows)
+              page.evaluate("import('/board-open-auth.js?v=1')")
+              page.locator('#bn-open-tools [data-save]').click()
+              page.wait_for_function("document.querySelector('#bn-open-tools span').textContent==='Все изменения сохранены.'")
+              assert len(auth)==1 and len(calls)==24 and calls[0] is None and all(x=='Bearer mock-auth-token' for x in calls[1:])
+              assert all(r['width']==180 and r['version']==2 for r in rows)
+              page.evaluate("fetch(window.LIMB_BOARD.supabaseUrl+'/rest/v1/rpc/unrelated',{method:'POST',body:'{}'})")
+              assert not errors,errors
+              browser.close()
+          server.shutdown()
+          pathlib.Path('maintenance/board-management-auth-status.json').write_text(json.dumps({'status':'browser_checks_passed','mocked_backend':True,'live_site_checked':False,'checks':['23 edits retained after missing-session error','hot module import without reload','23 pending edits saved with one anonymous sign-in','unrelated requests unchanged'],'production_writes_during_tests':0},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+      - name: Commit verified bootstrap and report
+        run: |
+          set -euo pipefail
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- board-config.js index.html maintenance/board-management-auth-status.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'fix: connect management saves to automatic guest authentication'
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Request Pages update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST repos/Solusol/Limb/pages/builds
