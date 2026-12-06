@@ -1,0 +1,232 @@
+name: Install board photo backgrounds
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/install-board-photo.yml']
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: board-photo-install
+  cancel-in-progress: false
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright && python -m playwright install --with-deps chromium
+      - name: Apply exact guarded patches locally
+        shell: python
+        run: |
+          import hashlib,pathlib,subprocess
+          path=pathlib.Path('board.js');raw=path.read_bytes();s=raw.decode('utf-8')
+          marker='/* LIMB_BOARD_PHOTO_V1 */'
+          if marker in s:
+              subprocess.run(['node','--check','board.js'],check=True)
+              raise SystemExit(0)
+          assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()=='448d44b9812bbd1483502fe54121ed605174f2af','board.js changed: refusing to overwrite'
+          old='''      if (paper) {
+                  const bg = picture(paper.file);
+                  bg.className = "bn-paper";
+                  note.append(bg);
+                }'''.replace('\n          ','\n')
+          old='      if (paper) {\n        const bg = picture(paper.file);\n        bg.className = "bn-paper";\n        note.append(bg);\n      }'
+          new='''      if (p.photo || paper) {
+                  const bg = p.photo ? new Image() : picture(paper.file);
+                  if (p.photo) {
+                    const prefix = apiRoot() + "/storage/v1/object/public/limb-board-photos/";
+                    if (typeof p.photo === "string" && p.photo.startsWith(prefix)) bg.src = p.photo;
+                    bg.alt = "Фото записки";
+                    bg.draggable = false;
+                    bg.style.objectFit = "contain";
+                  }
+                  bg.className = "bn-paper" + (p.photo ? " bn-photo" : "");
+                  note.append(bg);
+                }'''.replace('\n          ','\n')
+          new='\n'.join(line[10:] if line.startswith('          ') else line for line in new.split('\n'))
+          feature=r'''  /* LIMB_BOARD_PHOTO_V1 */
+            let photoBusy = false, photoVersion = 0;
+            const photoTools = node("div", "bn-photo-tools");
+            const photoButton = node("button", "bn-art-button", "Загрузить фото");
+            photoButton.id = "bn-photo-upload"; photoButton.type = "button";
+            photoButton.setAttribute("aria-label", "Загрузить фото вместо бумаги");
+            photoButton.classList.add("bn-has-hover");
+            const cc = window.LIMB_CUSTOM_CHARACTER || {};
+            const ccBase = (cc.base || "assets/sozdai-sebya/").replace(/\/?$/, "/");
+            const photoNormal = new Image(), photoHover = new Image();
+            photoNormal.src = ccBase + (cc.assets?.upload || "zagruzit-foto.webp");
+            photoHover.src = ccBase + (cc.assets?.uploadHover || "zagruzit-foto-hover.webp");
+            photoNormal.className = "bn-button-normal"; photoHover.className = "bn-button-hover";
+            photoNormal.alt = "Загрузить фото"; photoHover.alt = "";
+            photoButton.replaceChildren(photoNormal, photoHover);
+            const photoInput = node("input");
+            photoInput.id = "bn-photo-file"; photoInput.type = "file";
+            photoInput.accept = "image/jpeg,image/png,image/webp"; photoInput.hidden = true;
+            const photoHelp = node("small", "", "Фото заменяет бумагу. Изображение загрузится в публичное хранилище; на доске записка появится после публикации.");
+            photoTools.append(photoButton, photoInput, photoHelp);
+            $("bn-paper-heading").after(photoTools);
+            const photoStyle = node("style");
+            photoStyle.textContent = `#bulletin-board .bn-photo-tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px}#bulletin-board #bn-photo-upload{width:200px;max-width:100%;flex-shrink:0}#bulletin-board .bn-photo-tools small{max-width:450px;font:inherit;font-size:16px;line-height:1.35}#bulletin-board .bn-photo-tools input[hidden]{display:none!important}`;
+            document.head.append(photoStyle);
+            function photoSizeReset() {
+              if (!state.draft) return;
+              const width = $("bn-width"); width.value = width.min;
+              width.dispatchEvent(new Event("input", {bubbles:true}));
+              width.dispatchEvent(new Event("change", {bubbles:true}));
+            }
+            $("bn-papers").addEventListener("click", event => {
+              const choice = event.target.closest(".bn-paper-choice");
+              if (!choice || choice.disabled || !state.draft) return;
+              photoVersion++; delete state.draft.payload.photo;
+              queueMicrotask(photoSizeReset);
+            }, true);
+            $("bn-new").addEventListener("click", () => {photoVersion++;}, true);
+            page.addEventListener("click", event => {
+              if (photoBusy && event.target.closest("#bn-place,#bn-publish")) {
+                event.preventDefault(); event.stopImmediatePropagation();
+                status("Дождись загрузки фото.");
+              }
+            }, true);
+            photoButton.addEventListener("click", () => {
+              if (state.draft && !photoBusy) {photoInput.value="";photoInput.click();}
+            });
+            photoInput.addEventListener("change", async () => {
+              const file = photoInput.files?.[0];
+              if (!file || !state.draft || photoBusy) return;
+              const ticket = ++photoVersion, draftId = state.draft.id;
+              let objectUrl = "", uploaded = "";
+              const current = () => ticket === photoVersion && state.draft?.id === draftId;
+              photoBusy = true; photoButton.disabled = true;
+              try {
+                if (!["image/jpeg","image/png","image/webp"].includes(file.type)) throw Error("Выбери JPEG, PNG или WebP.");
+                if (file.size > 20*1024*1024) throw Error("Исходное фото должно быть не больше 20 МБ.");
+                status("Подготавливаю фото…");
+                const image = new Image(); objectUrl = URL.createObjectURL(file);
+                image.src = objectUrl; await image.decode();
+                if (!image.naturalWidth || image.naturalWidth*image.naturalHeight > 40000000) throw Error("Слишком большое разрешение фото (предел — 40 мегапикселей).");
+                const ratio = clamp(image.naturalHeight/image.naturalWidth,0.45,1.8);
+                const scale = Math.min(1,1600/image.naturalWidth,1600/image.naturalHeight);
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.max(1,Math.round(image.naturalWidth*scale));
+                canvas.height = Math.max(1,Math.round(image.naturalHeight*scale));
+                canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
+                const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/webp",0.88));
+                if (!blob || blob.size > 5242880) throw Error("Не удалось подготовить фото размером до 5 МБ.");
+                if (!current()) return;
+                await signIn();
+                if (!current()) return;
+                const ext = {"image/webp":"webp","image/png":"png","image/jpeg":"jpg"}[blob.type];
+                if (!ext) throw Error("Браузер не поддерживает сохранение этого изображения.");
+                const key = state.session.userId+"/"+crypto.randomUUID()+"."+ext;
+                status("Загружаю фото…");
+                await fetchJSON(apiRoot()+"/storage/v1/object/limb-board-photos/"+key,{method:"POST",headers:{apikey:C.publicKey,Authorization:"Bearer "+state.session.token,"Content-Type":blob.type,"x-upsert":"false"},body:blob});
+                uploaded = key;
+                if (!current()) {
+                  await fetchJSON(apiRoot()+"/storage/v1/object/limb-board-photos",{method:"DELETE",headers:{apikey:C.publicKey,Authorization:"Bearer "+state.session.token,"Content-Type":"application/json"},body:JSON.stringify({prefixes:[key]})});
+                  return;
+                }
+                state.historyKey = null;
+                $("bn-width").dispatchEvent(new Event("input",{bubbles:true}));
+                state.draft.payload.photo = apiRoot()+"/storage/v1/object/public/limb-board-photos/"+key;
+                state.draft.payload.ratio = ratio;
+                state.draft.payload.stickers.forEach(sticker => boundSticker(sticker,ratio));
+                bounded(state.draft); photoSizeReset(); state.historyKey = null;
+                $("bn-papers").querySelectorAll(".bn-paper-choice").forEach(button => button.setAttribute("aria-pressed","false"));
+                status("Фото заменило бумагу. Текст и стикеры можно добавить поверх.");
+              } catch (error) {if (current()) status("Фото не загружено: "+error.message);}
+              finally {
+                if (objectUrl) URL.revokeObjectURL(objectUrl);
+                photoBusy=false;photoButton.disabled=false;photoInput.value="";syncToolbar();
+              }
+            });
+            /* END_LIMB_BOARD_PHOTO_V1 */
+          '''
+          feature='\n'.join(line[10:] if line.startswith('          ') else line for line in feature.split('\n'))
+          anchor='  function mine(row) {'
+          assert s.count(old)==1 and s.count(anchor)==1,'Expected source anchors missing'
+          assert s.count('      width: 420,\n      payload:')==1,'Initial width anchor changed'
+          s=s.replace(old,new).replace(anchor,feature+'\n'+anchor).replace('      width: 420,\n      payload:','      width: 120,\n      payload:')
+          temp=path.with_suffix('.candidate.js');temp.write_text(s,encoding='utf-8')
+          subprocess.run(['node','--check',str(temp)],check=True);temp.replace(path)
+      - name: Browser checks with fully mocked Supabase
+        shell: python
+        run: |
+          import functools,http.server,json,pathlib,struct,threading,time,zlib
+          from playwright.sync_api import sync_playwright
+          rows=[];uploads=[];errors=[]
+          uid='11111111-1111-4111-8111-111111111111'
+          def chunk(t,b):return struct.pack('!I',len(b))+t+b+struct.pack('!I',zlib.crc32(t+b)&0xffffffff)
+          png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('!2I5B',16,24,8,6,0,0,0))+chunk(b'IDAT',zlib.compress((b'\0'+bytes([190,90,80,255])*16)*24))+chunk(b'IEND',b'')
+          def route(r):
+              u=r.request.url;m=r.request.method;headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,DELETE,OPTIONS'}
+              def reply(data,status=200):r.fulfill(status=status,content_type='application/json',body=json.dumps(data),headers=headers)
+              if u.startswith('http://127.0.0.1:8098/'):r.continue_();return
+              if '.supabase.co/' not in u:r.abort();return
+              if m=='OPTIONS':reply({},204);return
+              if '/auth/v1/' in u:reply({'access_token':'mock-only','refresh_token':'mock-only','expires_in':3600,'user':{'id':uid}});return
+              if '/storage/v1/object/public/' in u:r.fulfill(status=200,content_type='image/png',body=png,headers=headers);return
+              if '/storage/v1/object/limb-board-photos/' in u and m=='POST':uploads.append(u);reply({'Key':'mock'});return
+              if '/storage/v1/object/limb-board-photos' in u and m=='DELETE':reply([]);return
+              if '/rest/v1/limb_board_notes' in u:
+                  if m=='GET':reply(rows);return
+                  if m=='POST':
+                      d=r.request.post_data_json
+                      if isinstance(d,list):d=d[0]
+                      assert d['payload']['photo'].startswith('https://quwquigejhdkymoydjji.supabase.co/storage/v1/object/public/limb-board-photos/')
+                      assert d['width']==120 and abs(d['payload']['ratio']-1.5)<0.001
+                      assert d['payload']['text']=='Проверка фото'
+                      d.update(owner_id=uid,version=1,is_visible=True,created_at='2026-12-06T15:00:00Z');rows.append(d);reply([d]);return
+              r.abort()
+          server=http.server.ThreadingHTTPServer(('127.0.0.1',8098),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(pathlib.Path.cwd())))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch();page=browser.new_page(viewport={'width':1280,'height':1000})
+              page.route('**/*',route);page.on('pageerror',lambda error:errors.append(str(error)))
+              page.goto('http://127.0.0.1:8098/#board',wait_until='load')
+              page.wait_for_function("document.documentElement.classList.contains('bn-direct-ready')")
+              page.locator('#bn-new').evaluate('(e)=>e.click()')
+              page.wait_for_selector('#bn-editor:not([hidden])')
+              page.locator('#bn-text').evaluate("e=>{e.value='Проверка фото';e.dispatchEvent(new Event('input',{bubbles:true}));}")
+              def upload():
+                  page.locator('#bn-photo-file').set_input_files({'name':'test.png','mimeType':'image/png','buffer':png})
+                  page.wait_for_selector('#bn-preview .bn-photo')
+                  page.wait_for_function("!document.querySelector('#bn-photo-upload').disabled")
+                  assert page.locator('#bn-width').input_value()=='120'
+              upload()
+              page.locator('#bn-width').evaluate("e=>{e.value='280';e.dispatchEvent(new Event('input',{bubbles:true}));}")
+              page.locator('#bn-papers .bn-paper-choice').first.evaluate('(e)=>e.click()')
+              page.wait_for_function("document.querySelector('#bn-width').value==='120' && !document.querySelector('#bn-preview .bn-photo')")
+              upload()
+              page.locator('#bn-place').evaluate('(e)=>e.click()')
+              page.wait_for_selector('#bn-publish:not([hidden])')
+              page.locator('#bn-publish').evaluate('(e)=>e.click()')
+              page.wait_for_function("document.querySelectorAll('#bn-world .bn-photo').length===1")
+              assert len(rows)==1 and len(uploads)==2
+              page.reload(wait_until='load');page.wait_for_selector('#bn-world .bn-photo')
+              assert page.locator('#bn-world .bn-note-text').first.text_content()=='Проверка фото'
+              assert not errors,errors
+              browser.close()
+          server.shutdown()
+          pathlib.Path('maintenance/board-photo-status.json').write_text(json.dumps({'status':'browser_checks_passed','mocked_backend':True,'live_site_checked':False,'checks':['photo upload and minimum width','switch back to paper and minimum width','photo publication payload','photo and text after reload'],'production_writes_during_tests':0},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+      - name: Commit only verified board changes
+        run: |
+          set -euo pipefail
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- board.js maintenance/board-photo-status.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'feat: support uploaded photos as shared note backgrounds'
+          git push origin HEAD:main
+      - name: Request Pages rebuild (deployment not assumed)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST repos/Solusol/Limb/pages/builds
