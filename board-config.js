@@ -156,6 +156,12 @@ document.addEventListener("DOMContentLoaded", () => {
       pending = true;
       queueMicrotask(applyInitialSize);
     }, true);
+    document.querySelector("#bn-papers")?.addEventListener("click", event => {
+      const choice = event.target.closest?.(".bn-paper-choice");
+      if (!choice || choice.disabled) return;
+      pending = true;
+      queueMicrotask(applyInitialSize);
+    }, true);
     new MutationObserver(applyInitialSize).observe(editor, {
       childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"]
     });
