@@ -56,7 +56,6 @@
   color: #eee7d5;
 }
 
-
 /* ===== Основа профайла ===== */
 
 #custom-character .cc-canvas {
@@ -78,7 +77,6 @@
   z-index: 0;
   pointer-events: none;
 }
-
 
 /* ===== Основная фотография ===== */
 
@@ -104,7 +102,6 @@
   z-index: 1;
 }
 
-
 /* ===== Отдельная серебристая рамка ===== */
 
 #custom-character .cc-canvas > .cc-frame {
@@ -126,14 +123,12 @@
   pointer-events: none;
 }
 
-
 /* Загрузка внутри большой рамки не показывается */
 
 #custom-character .cc-main-upload,
 #custom-character .cc-main-upload.cc-filled {
   display: none !important;
 }
-
 
 /* ===== Общие кнопки загрузки ===== */
 
@@ -163,7 +158,6 @@
     display: block;
   }
 }
-
 
 /* ===== Характеристики ===== */
 
@@ -235,7 +229,6 @@
   background: var(--cc-cross) center / 80% 80% no-repeat;
 }
 
-
 /* ===== Иконка персонажа ===== */
 
 #custom-character .cc-icon-select {
@@ -260,7 +253,6 @@
 
   object-fit: contain;
 }
-
 
 /* ===== Компактные строки анкеты ===== */
 
@@ -311,7 +303,6 @@
   opacity: 1;
 }
 
-
 /* ===== Нижняя фотография ===== */
 
 #custom-character .cc-secondary {
@@ -347,7 +338,6 @@
   max-height: 100%;
   object-fit: contain;
 }
-
 
 /* ===== Нижняя кнопка загрузки ===== */
 
@@ -398,7 +388,6 @@
   display: none !important;
 }
 
-
 /* ===== Фокус элементов ===== */
 
 #custom-character :focus-visible,
@@ -407,7 +396,6 @@
   outline: 2px dashed #87a6b0;
   outline-offset: 3px;
 }
-
 
 /* ===== Карточка в галерее ===== */
 
@@ -469,7 +457,6 @@
   border: 1px solid #eee7d580;
 }
 
-
 /* ===== Уточнённые размеры рамки в галерее ===== */
 
 #cc-card .cc-gallery-art > .cc-card-frame {
@@ -493,7 +480,6 @@
   margin: 0 !important;
   object-fit: cover;
 }
-
 
 /* ===== Кнопка «Открыть» ===== */
 
@@ -531,7 +517,6 @@
 #cc-card .cc-gallery-art.cc-photo-ready .cc-gallery-upload {
   display: none !important;
 }
-
 
 /* ===== Панель выбора иконок ===== */
 
@@ -587,14 +572,12 @@
   object-fit: contain;
 }
 
-
 /* ===== Сообщения ===== */
 
 #custom-character .cc-error {
   color: #ffd9bb;
   min-height: 1.5em;
 }
-
 
 /* ===== Уменьшение движения ===== */
 
@@ -621,4 +604,654 @@
   object-position: center;
 
   background: transparent;
+}
+
+#cc-card .cc-card-art.cc-gallery-art {
+  display: block;
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  height: var(--cc-gallery-height, auto);
+  aspect-ratio: var(--cc-gallery-ratio, 3 / 4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
+  overflow: visible;
+  isolation: isolate;
+  box-sizing: border-box;
+  mask: none !important;
+  -webkit-mask: none !important;
+  filter: none;
+  opacity: 1;
+}
+#cc-card .cc-gallery-art::before,
+#cc-card .cc-gallery-art::after {
+  content: none !important;
+  display: none !important;
+}
+#cc-card .cc-gallery-art > .cc-gallery-underlay {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  object-fit: fill;
+  z-index: 0;
+  pointer-events: none;
+  border: 0;
+  background: transparent;
+}
+#cc-card .cc-gallery-art > .cc-card-photo {
+  position: absolute;
+  left: 21%;
+  top: 27%;
+  width: 54%;
+  height: 53%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  object-fit: cover;
+  z-index: 1;
+}
+#cc-card .cc-gallery-art > .cc-card-frame {
+  position: absolute;
+  left: 6%;
+  top: 1%;
+  width: 88%;
+  height: 92%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  object-fit: fill;
+  z-index: 2;
+  pointer-events: none;
+}
+#cc-card .cc-gallery-upload {
+  position: absolute;
+  left: 48%;
+  top: 53.5%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 25%;
+  max-width: 120px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  z-index: 3;
+  line-height: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  opacity: 1;
+  filter: none;
+}
+#cc-card .cc-gallery-upload > img {
+  grid-area: 1/1;
+  display: block;
+  align-self: center;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  margin: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+#cc-card .cc-gallery-normal {
+  opacity: 1;
+}
+#cc-card .cc-gallery-hover {
+  opacity: 0;
+}
+#cc-card .cc-gallery-upload:active .cc-gallery-normal,
+#cc-card .cc-gallery-upload:focus-visible .cc-gallery-normal,
+#cc-card .cc-gallery-upload.cc-pressed .cc-gallery-normal {
+  opacity: 0;
+}
+#cc-card .cc-gallery-upload:active .cc-gallery-hover,
+#cc-card .cc-gallery-upload:focus-visible .cc-gallery-hover,
+#cc-card .cc-gallery-upload.cc-pressed .cc-gallery-hover {
+  opacity: 1;
+}
+@media (hover: hover) {
+  #cc-card .cc-gallery-upload:hover .cc-gallery-normal {
+    opacity: 0;
+  }
+  #cc-card .cc-gallery-upload:hover .cc-gallery-hover {
+    opacity: 1;
+  }
+}
+/* После успешной загрузки кнопка исчезает, а не перемещается. */
+#cc-card .cc-gallery-art.cc-photo-ready .cc-gallery-upload,
+#cc-card .cc-gallery-upload[hidden] {
+  display: none !important;
+}
+#cc-card .cc-name-heading {
+  margin-block: 0.5em;
+}
+#cc-card .cc-gallery-name {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-transform: inherit;
+  box-shadow: none;
+}
+#cc-card .cc-gallery-name::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+#cc-card .cc-gallery-name:focus-visible,
+#cc-card .cc-gallery-upload:focus-visible {
+  outline: 1px dashed #87a6b0;
+  outline-offset: 4px;
+}
+#cc-card a.cc-card-open.cc-exact-open {
+  display: inline-block;
+  position: relative;
+  width: var(--cc-open-width, 160px);
+  max-width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
+  line-height: 0;
+  text-decoration: none;
+}
+#cc-card a.cc-exact-open::before,
+#cc-card a.cc-exact-open::after {
+  content: none !important;
+  display: none !important;
+}
+#cc-card a.cc-exact-open > img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+  object-fit: contain;
+  pointer-events: none;
+}
+#cc-card .cc-gallery-message {
+  color: #eee7d5;
+  font-size: 16px;
+}
+#cc-card .cc-gallery-message:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #cc-card .cc-gallery-upload > img {
+    transition: none;
+  }
+}
+
+/* Отключаем предыдущую версию с CSS-маской */
+#cc-card a.cc-card-open.cc-exact-open::before,
+#cc-card a.cc-card-open.cc-exact-open::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Не меняем размеры и положение самой ссылки */
+#cc-card a.cc-card-open.cc-exact-open {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* Возвращаем оригинальное изображение */
+#cc-card a.cc-card-open.cc-exact-open > img {
+  visibility: visible !important;
+  opacity: 1 !important;
+
+  filter: url("#cc-open-normal-color") !important;
+
+  pointer-events: none;
+}
+
+/* Зелёный ховер мышью */
+@media (hover: hover) {
+  #cc-card a.cc-card-open.cc-exact-open:hover > img {
+    filter: url("#cc-open-hover-color") !important;
+  }
+}
+
+/* Нажатие и управление клавиатурой */
+#cc-card a.cc-card-open.cc-exact-open:active > img,
+#cc-card a.cc-card-open.cc-exact-open:focus-visible > img,
+#cc-card a.cc-card-open.cc-exact-open.tap > img {
+  filter: url("#cc-open-hover-color") !important;
+}
+
+#custom-character {
+  padding-top: 24px;
+}
+#custom-character > #cc-title {
+  text-align: center;
+  margin-inline: auto;
+}
+#custom-character > .cc-note,
+#custom-character > .cc-tools,
+#custom-character > .cc-error:empty {
+  display: none !important;
+}
+#custom-character .cc-canvas {
+  position: relative;
+  margin: 24px auto 0;
+  width: 100%;
+  aspect-ratio: 1025 / 1325;
+  border: 0;
+  background: transparent;
+}
+#custom-character .cc-profile-border {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  object-fit: fill;
+  z-index: 10;
+  pointer-events: none;
+  border: 0;
+}
+#custom-character .cc-frame {
+  display: none !important;
+}
+#custom-character .cc-main-upload.cc-filled,
+#custom-character .cc-secondary.cc-filled .cc-upload {
+  display: none !important;
+}
+/* Компактная фотография / кнопка в нижнем правом углу плашки. */
+#custom-character .cc-secondary {
+  left: 71% !important;
+  top: 85% !important;
+  width: 17% !important;
+  height: 7% !important;
+  overflow: hidden;
+  z-index: 4;
+}
+#custom-character .cc-secondary.cc-photo-movable {
+  left: var(--cc-photo-left, 71%) !important;
+  top: var(--cc-photo-top, 85%) !important;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+#custom-character .cc-secondary.cc-dragging {
+  cursor: grabbing;
+}
+#custom-character .cc-secondary-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+  background: transparent;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+#custom-character .cc-secondary .cc-upload {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+#custom-character .cc-secondary .cc-upload > img {
+  grid-area: 1/1;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+#custom-character .cc-secondary .cc-upload .cc-normal {
+  opacity: 1;
+}
+#custom-character .cc-secondary .cc-upload .cc-hover {
+  opacity: 0;
+}
+#custom-character .cc-secondary .cc-upload:active .cc-normal,
+#custom-character .cc-secondary .cc-upload:focus-visible .cc-normal {
+  opacity: 0;
+}
+#custom-character .cc-secondary .cc-upload:active .cc-hover,
+#custom-character .cc-secondary .cc-upload:focus-visible .cc-hover {
+  opacity: 1;
+}
+@media (hover: hover) {
+  #custom-character .cc-secondary .cc-upload:hover .cc-normal {
+    opacity: 0;
+  }
+  #custom-character .cc-secondary .cc-upload:hover .cc-hover {
+    opacity: 1;
+  }
+}
+#custom-character .cc-stats {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  gap: 18px;
+}
+#custom-character .cc-stat {
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: var(--cc-stat-ratio, 4 / 1);
+}
+#custom-character .cc-stat-art {
+  position: relative;
+  inset: auto;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  margin: 0;
+  object-fit: contain;
+}
+#custom-character .cc-cells {
+  top: auto;
+  bottom: 8%;
+  height: 45%;
+}
+#cc-icons:not([open]) {
+  display: none !important;
+}
+#cc-icons[open] {
+  position: fixed !important;
+  inset: auto !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  box-sizing: border-box;
+  width: min(820px, calc(100vw - 32px)) !important;
+  max-width: calc(100vw - 32px) !important;
+  max-height: calc(100dvh - 48px) !important;
+  margin: 0 !important;
+  padding: clamp(20px, 4vw, 44px) !important;
+  overflow: auto;
+  background-color: transparent !important;
+  background-image: url("./assets/frames/taimline.webp") !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+  border: 0 !important;
+  border-radius: 0;
+  outline: none !important;
+  box-shadow: none !important;
+}
+#cc-icons::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+#cc-icons .cc-close {
+  display: block;
+  margin: 0 0 20px auto;
+  padding: 8px 12px;
+  color: #ffffff;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#cc-icons .cc-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  align-items: center;
+  gap: 12px;
+}
+#cc-icons .cc-icon-choice {
+  border: 0 !important;
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+  padding: 8px;
+}
+#cc-icons .cc-icon-choice[aria-pressed="true"] {
+  border: 0 !important;
+  background: rgb(0 0 0 / 12%);
+}
+#cc-icons .cc-icon-choice img {
+  display: block;
+  width: 100%;
+  height: 80px;
+  object-fit: contain;
+}
+#cc-icons .cc-close:focus:not(:focus-visible),
+#custom-character .cc-icon-select:focus:not(:focus-visible) {
+  outline: none !important;
+}
+#cc-icons .cc-close:focus-visible,
+#cc-icons .cc-icon-choice:focus-visible {
+  outline: 1px dashed #e5e0cf !important;
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  #cc-icons .cc-close:hover {
+    color: #5d6444;
+  }
+  #cc-icons .cc-icon-choice:hover {
+    background: rgb(0 0 0 / 12%);
+  }
+}
+
+/* Приподнимаем только внешнюю рамку, содержимое остаётся на месте. */
+#custom-character .cc-canvas > .cc-profile-border {
+  inset: auto !important;
+  left: 0 !important;
+  top: -1.2% !important;
+  width: 100% !important;
+  height: 101.2% !important;
+  object-fit: fill;
+}
+#custom-character .cc-canvas > .cc-separate-panel {
+  position: absolute;
+  left: 9%;
+  top: 64%;
+  width: 82%;
+  height: 29%;
+  display: block;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  object-fit: fill;
+  z-index: 0;
+  pointer-events: none;
+}
+#custom-character .cc-canvas > .cc-base {
+  z-index: -1;
+}
+#custom-character .cc-secondary:not(.cc-filled) {
+  left: 71% !important;
+  width: 17% !important;
+  height: 7% !important;
+  overflow: visible !important;
+}
+#custom-character
+  .cc-secondary:not(.cc-filled)
+  > button.cc-upload.cc-image-upload {
+  position: absolute !important;
+  inset: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  box-sizing: border-box;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  line-height: 0 !important;
+  filter: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  cursor: pointer;
+}
+#custom-character .cc-secondary:not(.cc-filled) > button.cc-image-upload > img {
+  grid-area: 1/1;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  object-fit: contain;
+  pointer-events: none;
+}
+#custom-character .cc-secondary .cc-image-upload > .cc-normal {
+  opacity: 1;
+}
+#custom-character .cc-secondary .cc-image-upload > .cc-hover {
+  opacity: 0;
+}
+@media (hover: hover) {
+  #custom-character .cc-secondary .cc-image-upload:hover > .cc-normal {
+    opacity: 0;
+  }
+  #custom-character .cc-secondary .cc-image-upload:hover > .cc-hover {
+    opacity: 1;
+  }
+}
+#custom-character .cc-secondary .cc-image-upload:active > .cc-normal,
+#custom-character .cc-secondary .cc-image-upload:focus-visible > .cc-normal {
+  opacity: 0;
+}
+#custom-character .cc-secondary .cc-image-upload:active > .cc-hover,
+#custom-character .cc-secondary .cc-image-upload:focus-visible > .cc-hover {
+  opacity: 1;
+}
+#custom-character .cc-secondary.cc-filled > button.cc-image-upload {
+  display: none !important;
+}
+
+#custom-character .cc-secondary.cc-filled {
+  overflow: visible !important;
+  touch-action: none;
+  cursor: grab;
+}
+#custom-character .cc-secondary.cc-dragging {
+  cursor: grabbing;
+}
+#custom-character .cc-secondary.cc-filled > .cc-secondary-photo {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none;
+  max-height: none;
+  object-fit: contain !important;
+  object-position: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+#custom-character .cc-photo-controls {
+  display: none !important;
+}
+#custom-character .cc-secondary .cc-photo-corner {
+  display: none;
+}
+#custom-character .cc-secondary.cc-filled > .cc-photo-corner {
+  display: block;
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  z-index: 6;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+  opacity: 0;
+}
+#custom-character .cc-photo-corner::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  width: 8px;
+  height: 8px;
+  background: #e5e0cf;
+  border: 1px solid #516d79;
+  box-sizing: border-box;
+}
+#custom-character .cc-photo-corner[data-corner="nw"] {
+  left: -14px;
+  top: -14px;
+  cursor: nwse-resize;
+}
+#custom-character .cc-photo-corner[data-corner="ne"] {
+  right: -14px;
+  top: -14px;
+  cursor: nesw-resize;
+}
+#custom-character .cc-photo-corner[data-corner="sw"] {
+  left: -14px;
+  bottom: -14px;
+  cursor: nesw-resize;
+}
+#custom-character .cc-photo-corner[data-corner="se"] {
+  right: -14px;
+  bottom: -14px;
+  cursor: nwse-resize;
+}
+#custom-character .cc-secondary.cc-filled:hover,
+#custom-character .cc-secondary.cc-filled:focus-within {
+  outline: 1px dashed #e5e0cf80;
+  outline-offset: 0;
+}
+#custom-character .cc-secondary.cc-filled:hover > .cc-photo-corner,
+#custom-character .cc-secondary.cc-filled:focus-within > .cc-photo-corner,
+#custom-character .cc-secondary.cc-dragging > .cc-photo-corner {
+  opacity: 1;
+}
+#custom-character .cc-photo-corner:focus-visible {
+  outline: 1px dashed #e5e0cf;
+}
+@media (hover: none) {
+  #custom-character .cc-secondary.cc-filled > .cc-photo-corner {
+    opacity: 1;
+  }
 }
