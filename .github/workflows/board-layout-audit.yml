@@ -1,4 +1,4 @@
-name: Board layout audit
+name: Inspect character cleanup screenshots
 on:
   workflow_dispatch:
   push:
@@ -6,55 +6,118 @@ on:
     paths: ['.github/workflows/board-layout-audit.yml']
 permissions:
   contents: write
+  actions: read
 concurrency:
-  group: board-layout-audit
+  group: character-cleanup-diagnostics
   cancel-in-progress: false
 jobs:
-  audit:
+  inspect:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Check existing JavaScript syntax
-        run: node --check board.js
-      - name: Extract layout source without changing application files
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install image reader
+        run: python -m pip install pillow
+      - name: Inspect existing screenshots without changing site files
         shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          import hashlib, json, pathlib, subprocess
-          source = pathlib.Path('board.js').read_bytes()
-          text = source.decode('utf-8')
-          marker = '  function renderBoard()'
-          if text.count(marker) != 1:
-              raise SystemExit('Unexpected board.js structure; no report written')
-          tail = text[text.index(marker):]
-          if len(tail) > 60000:
-              raise SystemExit('Unexpected source size; no report written')
-          output = pathlib.Path('maintenance/board-layout-audit')
-          if output.exists():
-              raise SystemExit('Report directory already exists; refusing to overwrite')
-          output.mkdir(parents=True)
-          metadata = {
-              'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
-              'source_path': 'board.js',
-              'source_sha256': hashlib.sha256(source).hexdigest(),
-              'source_git_blob': hashlib.sha1(b'blob ' + str(len(source)).encode() + b'\0' + source).hexdigest(),
-              'start_line': text[:text.index(marker)].count('\n') + 1,
-              'parts': []
-          }
-          for index, offset in enumerate(range(0, len(tail), 10000), 1):
-              name = f'part-{index:02}.txt'
-              (output / name).write_text(tail[offset:offset + 10000], encoding='utf-8')
-              metadata['parts'].append(name)
-          (output / 'metadata.json').write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-      - name: Commit only the source report
-        shell: bash
+          import datetime,io,json,os,pathlib,subprocess,sys,traceback,zipfile
+          from PIL import Image,ImageChops,ImageStat
+          repo='Solusol/Limb'; run='47639722799'
+          report_path=pathlib.Path('maintenance/code-cleanup-status.json')
+          report=json.loads(report_path.read_text(encoding='utf-8'))
+          assert report.get('run_id')==run,'Cleanup report changed; refusing to overwrite'
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'character-difference-details';out.mkdir(exist_ok=True)
+          diagnostic={'source_run':run,'inspected_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'status':'failure'}
+          failed=False
+          def api(path):
+              return json.loads(subprocess.check_output(['gh','api',path],text=True))
+          def mask(image,threshold):
+              channels=image.split()
+              maximum=ImageChops.lighter(ImageChops.lighter(channels[0],channels[1]),channels[2])
+              return maximum.point([0 if n<=threshold else 255 for n in range(256)])
+          def bands(binary):
+              result=[];start=None;previous=None
+              for y in range(binary.height):
+                  row=binary.crop((0,y,binary.width,y+1)).getbbox()
+                  if row:
+                      if start is None:start=y
+                      previous=y
+                  elif start is not None and y-previous>3:
+                      result.append([start,previous+1]);start=None
+              if start is not None:result.append([start,previous+1])
+              return result
+          try:
+              artifacts=api(f'repos/{repo}/actions/runs/{run}/artifacts')['artifacts']
+              matches=[a for a in artifacts if a['name']=='character-cleanup-comparison' and not a['expired']]
+              assert len(matches)==1,'Expected one available comparison archive'
+              artifact=matches[0];diagnostic['artifact_id']=artifact['id']
+              archive=out/'screenshots.zip'
+              with archive.open('wb') as stream:
+                  subprocess.run(['gh','api',f'repos/{repo}/actions/artifacts/{artifact["id"]}/zip'],stdout=stream,check=True)
+              with zipfile.ZipFile(archive) as z:
+                  assert len(z.infolist())<300 and sum(i.file_size for i in z.infolist())<512*1024*1024,'Unexpected archive size'
+                  entries={}
+                  for name in z.namelist():
+                      if name.endswith('/'):continue
+                      base=pathlib.PurePosixPath(name).name
+                      assert base not in entries,'Duplicate archive entry'
+                      entries[base]=name
+                  before=json.loads(z.read(entries['before.json']))
+                  after=json.loads(z.read(entries['after.json']))
+                  assert before.keys()==after.keys(),'Case lists differ'
+                  cases={}
+                  for key in before:
+                      left=Image.open(io.BytesIO(z.read(entries[f'before-{key}.png']))).convert('RGB')
+                      right=Image.open(io.BytesIO(z.read(entries[f'after-{key}.png']))).convert('RGB')
+                      item={'before_size':list(left.size),'after_size':list(right.size),'same_visible_count':before[key]['visible']==after[key]['visible'],'new_errors':sorted(set(after[key]['errors'])-set(before[key]['errors']))}
+                      if left.size==right.size:
+                          difference=ImageChops.difference(left,right);binary=mask(difference,12)
+                          count=binary.histogram()[255];fraction=count/(left.width*left.height)
+                          item.update({'changed_pixels':count,'changed_percent':round(fraction*100,6),'passes_original_pixel_limit':fraction<=.001,'difference_bbox':binary.getbbox(),'changed_row_bands':bands(binary)[:40],'mean_channel_difference':[round(v,5) for v in ImageStat.Stat(difference).mean]})
+                          if count and key=='1440-home':
+                              box=binary.getbbox();padding=16
+                              box=(max(0,box[0]-padding),max(0,box[1]-padding),min(left.width,box[2]+padding),min(left.height,box[3]+padding))
+                              left.crop(box).save(out/'home-before-crop.png')
+                              right.crop(box).save(out/'home-after-crop.png')
+                              difference.crop(box).save(out/'home-difference.png')
+                              thumb=binary.resize((96,40),Image.Resampling.BOX)
+                              pixels=list(thumb.getdata())
+                              item['difference_map']=[''.join('#' if n>=16 else '+' if n>=2 else '.' for n in pixels[y*96:(y+1)*96]) for y in range(40)]
+                      else:item['passes_original_pixel_limit']=False
+                      cases[key]=item
+                  diagnostic.update({'status':'complete','cases_count':len(cases),'failing_pixel_cases':[k for k,v in cases.items() if not v['passes_original_pixel_limit']],'cases':cases})
+          except Exception:
+              failed=True;diagnostic['error']=traceback.format_exc()[-3000:]
+          report['artifact_diagnostics']=diagnostic
+          report_path.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          (out/'diagnostics.json').write_text(json.dumps(diagnostic,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          if failed:sys.exit(1)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: character-difference-details
+          path: |
+            ${{ runner.temp }}/character-difference-details/*.png
+            ${{ runner.temp }}/character-difference-details/diagnostics.json
+          retention-days: 7
+      - name: Save diagnostic JSON only
+        if: always()
         run: |
           set -euo pipefail
-          git add -- maintenance/board-layout-audit
-          if git diff --cached --quiet; then exit 0; fi
+          git diff --check
+          changed=$(git diff --name-only)
+          if [ -z "$changed" ]; then exit 0; fi
+          test "$changed" = 'maintenance/code-cleanup-status.json'
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'chore: record board layout source for maintenance'
+          git add -- maintenance/code-cleanup-status.json
+          git commit -m 'test: locate character cleanup screenshot differences'
           git push origin HEAD:main
