@@ -1491,6 +1491,7 @@ bg.style.objectFit = "contain";
   }
 
   function renderPreview() {
+    $("bn-validation-error")?.remove();
     if (!state.draft) return;
 
     const note = renderNote(state.draft, true);
@@ -1706,23 +1707,37 @@ bg.style.objectFit = "contain";
     });
   });
 
+  function editorIssue(message) {
+    status(message);
+    let issue = $("bn-validation-error");
+    if (!issue) {
+      issue = node("p", "bn-validation-error");
+      issue.id = "bn-validation-error";
+      issue.setAttribute("role", "alert");
+      issue.style.cssText = "margin:0;text-align:center;grid-column:1/-1";
+      $("bn-place").before(issue);
+    }
+    issue.textContent = message;
+  }
+
   function editorValid() {
+    $("bn-validation-error")?.remove();
     const p = state.draft?.payload;
     if (!p) return false;
 
-    if (!p.text.trim() && !p.stickers.length) {
-      status("Добавь текст или хотя бы один стикер на бумагу.");
+    if (!p.photo && !p.text.trim() && !p.stickers.length) {
+      editorIssue("Добавь фото, текст или хотя бы один стикер.");
       return false;
     }
 
     const text = preview.querySelector(".bn-note-text");
 
     if (
-      text &&
+      p.text.trim() && text &&
       (text.scrollHeight > text.clientHeight + 2 ||
        text.scrollWidth > text.clientWidth + 2)
     ) {
-      status("Текст не помещается на бумаге. Уменьши шрифт или сократи записку.");
+      editorIssue("Текст не помещается. Уменьши шрифт или сократи записку.");
       return false;
     }
 

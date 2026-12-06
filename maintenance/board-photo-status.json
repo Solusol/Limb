@@ -6,7 +6,9 @@
     "photo upload and minimum width",
     "switch back to paper and minimum width",
     "photo publication payload",
-    "photo and text after reload"
+    "photo and text after reload",
+    "empty note rejected with visible error",
+    "photo-only placement and mocked publication without text or stickers"
   ],
   "production_writes_during_tests": 0
 }
