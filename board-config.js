@@ -104,3 +104,7 @@ window.LIMB_BOARD = {
     121, 122, 124
   ]
 };
+
+document.addEventListener("DOMContentLoaded", () => {
+  import("./board-direct.js?v=1").catch(error => console.error("Редактор на бумаге:", error));
+}, { once: true });
