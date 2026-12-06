@@ -105,6 +105,31 @@ window.LIMB_BOARD = {
   ]
 };
 
+const directReadinessStyle = document.createElement("style");
+directReadinessStyle.textContent = `
+  html:not(.bn-direct-ready) #bulletin-board #bn-editor {visibility:hidden!important;}
+`;
+document.head.append(directReadinessStyle);
+let directEditorReady = false;
+let directEditorFailed = false;
+let pendingEditorButton = null;
+function directEditorStatus(message) {
+  const status = document.querySelector("#bn-status");
+  if (status) status.textContent = message;
+}
+document.addEventListener("click", event => {
+  const button = event.target.closest?.("#bn-new, #bn-place, #bn-publish");
+  if (!button || directEditorReady) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (directEditorFailed) {
+    directEditorStatus("Не удалось загрузить редактор. Обнови страницу и попробуй снова.");
+    return;
+  }
+  pendingEditorButton = button;
+  directEditorStatus("Редактор загружается…");
+}, true);
+
 document.addEventListener("DOMContentLoaded", () => {
   const paperChoiceStyle = document.createElement("style");
   paperChoiceStyle.textContent = `
@@ -136,6 +161,23 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     new ResizeObserver(applyInitialSize).observe(preview);
   }
-  import("./board-direct.js?v=1").catch(error => console.error("Редактор на бумаге:", error));
+  import("./board-direct.js?v=1").then(() => {
+    if (!editor?.classList.contains("bn-direct") || !editor.querySelector(".bn-direct-layer")) {
+      throw new Error("Прямой редактор не инициализирован.");
+    }
+    directEditorReady = true;
+    document.documentElement.classList.add("bn-direct-ready");
+    const button = pendingEditorButton;
+    pendingEditorButton = null;
+    if (button?.isConnected && !button.disabled) {
+      directEditorStatus("");
+      button.click();
+    }
+  }).catch(error => {
+    directEditorFailed = true;
+    pendingEditorButton = null;
+    directEditorStatus("Не удалось загрузить редактор. Обнови страницу и попробуй снова.");
+    console.error("Редактор на бумаге:", error);
+  });
   import("./board-open.js?v=1").catch(error => console.error("Управление доской:", error));
 }, { once: true });
