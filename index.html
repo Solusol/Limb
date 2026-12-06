@@ -47,7 +47,7 @@
   <link rel="icon" type="image/webp" href="./favicon.webp">
 
   <!-- Основное оформление -->
-  <link rel="stylesheet" href="./styles.css?v=priority-nav-1">
+  <link rel="stylesheet" href="./styles.css?v=cleanup-1">
   <!-- Эффекты -->
   <link rel="stylesheet" href="./effects.css">
   <link rel="stylesheet" href="./effects-extra.css">
@@ -59,13 +59,13 @@
   <link rel="stylesheet" href="./animations.css">
   <!-- Пины этажей на «Карте Дома» -->
   <link rel="stylesheet" href="./house-pins.css?v=4">
+  <link rel="stylesheet" href="./layout.css?v=cleanup-1">
 
   <!-- Основные данные и логика сайта -->
   <script src="./content.js" defer></script>
-  <script src="./app.js?v=priority-nav-1" defer></script>
+  <script src="./app.js?v=cleanup-1" defer></script>
   <!-- Исправления оформления -->
-  <script src="./fixes.js" defer></script>
-  <script src="./fixes-2.js" defer></script>
+  <script src="./layout.js?v=cleanup-1" defer></script>
   <!-- Таймлайн и подсказки -->
   <script src="./timeline.js" defer></script>
   <script src="./hints.js" defer></script>
@@ -127,19 +127,6 @@
         </div>
       </section>
       <nav class="section-cards" id="section-cards" aria-label="Разделы сайта"></nav>
-      <section id="cover-section" class="cover-section" hidden aria-label="Обложки">
-        <h2>Обложки</h2>
-        <div id="cover-image"></div>
-        <div class="cover-controls">
-          <button id="cover-prev" class="image-button" type="button" aria-label="Предыдущая обложка">
-            <img data-ui="previous" alt="" width="160" height="64" loading="lazy">
-          </button>
-          <span id="cover-counter" aria-live="polite"></span>
-          <button id="cover-next" class="image-button" type="button" aria-label="Следующая обложка">
-            <img data-ui="next" alt="" width="160" height="64" loading="lazy">
-          </button>
-        </div>
-      </section>
     </section>
 
     <!-- Оглавление Библии -->
@@ -215,34 +202,7 @@
     </section>
 
     <!-- Карта Лимба / карта по главам -->
-    <section id="map-view" class="page map-page" hidden>
-      <h1 id="map-title">Карта Лимба</h1>
-      <div class="map-controls">
-        <button id="map-plus" class="image-button compact" type="button" aria-label="Приблизить карту">
-          <img data-ui="zoomIn" alt="" width="48" height="48" loading="lazy">
-        </button>
-        <button id="map-minus" class="image-button compact" type="button" aria-label="Отдалить карту">
-          <img data-ui="zoomOut" alt="" width="48" height="48" loading="lazy">
-        </button>
-        <button id="map-reset" class="image-button" type="button" aria-label="Показать всю карту">
-          <img data-ui="reset" alt="" width="160" height="64" loading="lazy">
-        </button>
-        <label id="chapter-control" hidden>
-          <span class="sr-only">Выбрать карту главы</span>
-          <select id="chapter-select"></select>
-        </label>
-        <span id="map-scale" aria-live="polite">100%</span>
-      </div>
-      <div class="map-viewport" id="map-viewport" tabindex="0" aria-label="Карта. Масштаб меняется кнопками.
-        Увеличенную карту можно перемещать перетаскиванием
-        или стрелками клавиатуры.">
-        <div class="map-layer" id="map-layer">
-          <img id="map-image" alt="" width="1200" height="1000" loading="eager" decoding="async" draggable="false">
-        </div>
-        <p id="map-error" class="asset-error" hidden></p>
-      </div>
-      <p id="map-note" class="map-note"></p>
-    </section>
+    <section id="map-view" class="page map-page" hidden><h1>Карта Лимба</h1></section>
 
     <!-- Карта Дома -->
     <section id="house" class="page house-page" hidden>

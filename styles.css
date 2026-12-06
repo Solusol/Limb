@@ -1,10 +1,3 @@
-/*
-  Лимб / исправленная версия.
-  Только тёмная тема.
-  Beer Money — во всех текстовых элементах.
-  WebP — вся графика, включая карты.
-*/
-
 @font-face {
   font-family: "Beer Money";
   src: url("./assets/fonts/beermoney.woff") format("woff");
@@ -34,17 +27,17 @@
   --menu-frame: none;
   --article-frame: none;
 
-  --xs: clamp(.875rem, .8rem + .2vw, 1rem);
-  --sm: clamp(1rem, .9rem + .35vw, 1.2rem);
-  --base: clamp(1.125rem, .95rem + .55vw, 1.5rem);
+  --xs: clamp(0.875rem, 0.8rem + 0.2vw, 1rem);
+  --sm: clamp(1rem, 0.9rem + 0.35vw, 1.2rem);
+  --base: clamp(1.125rem, 0.95rem + 0.55vw, 1.5rem);
   --lg: clamp(1.5rem, 1.1rem + 1vw, 2.2rem);
   --title: clamp(2.7rem, 1.4rem + 4.4vw, 6rem);
   --subtitle: clamp(1.9rem, 1.2rem + 2.4vw, 3.8rem);
   --hero: clamp(5rem, 2.2rem + 8vw, 10rem);
 
-  --s1: .25rem;
-  --s2: .5rem;
-  --s3: .75rem;
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
   --s4: 1rem;
   --s6: 1.5rem;
   --s8: 2rem;
@@ -111,16 +104,16 @@ select {
 
 a:hover,
 button:not(:disabled):hover {
-  opacity: .78;
+  opacity: 0.78;
 }
 
 a:active,
 button:active {
-  opacity: .6;
+  opacity: 0.6;
 }
 
 button:disabled {
-  opacity: .35;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
@@ -153,7 +146,7 @@ h1 {
   font-size: var(--title);
   text-align: center;
   text-transform: uppercase;
-  letter-spacing: .13em;
+  letter-spacing: 0.13em;
 }
 
 .sr-only {
@@ -241,8 +234,12 @@ body[data-page="home"] .home-link {
 }
 
 @keyframes appear {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .inner-page {
@@ -265,7 +262,7 @@ body[data-page="home"] .home-link {
 
 .home-heading p {
   font-size: var(--sm);
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
 }
 
 .hero-creature {
@@ -413,7 +410,7 @@ body[data-page="home"] .home-link {
   text-align: left;
   font-size: var(--subtitle);
   text-transform: uppercase;
-  letter-spacing: .07em;
+  letter-spacing: 0.07em;
 }
 
 .menu-row .hand-icon {
@@ -433,7 +430,7 @@ body[data-page="home"] .home-link {
   text-align: center;
   font-size: var(--subtitle);
   text-transform: uppercase;
-  letter-spacing: .1em;
+  letter-spacing: 0.1em;
   margin-bottom: var(--s16);
 }
 
@@ -774,7 +771,7 @@ footer a {
     padding: var(--s4);
     gap: var(--s4);
     font-size: var(--lg);
-    letter-spacing: .03em;
+    letter-spacing: 0.03em;
   }
 
   .text-panel {
@@ -838,8 +835,6 @@ footer a {
     scroll-behavior: auto !important;
   }
 }
-
-/* МИРОСОЗДАНИЕ: полноширинный коллаж позади текстовой плашки */
 
 #origin.page {
   --origin-art-overlap: clamp(160px, 40vw, 900px);
@@ -913,8 +908,6 @@ footer a {
   }
 }
 
-/* МИРОУСТРОЙСТВО: картинка внизу на всю ширину, под плашкой */
-
 #rules.page {
   --rules-art-overlap: clamp(60px, 3vw, 260px);
 
@@ -983,8 +976,6 @@ footer a {
   }
 }
 
-/* КАРТА ЛИМБА — ограничение размеров страницы */
-
 #map-view {
   width: min(1100px, calc(100% - 48px)) !important;
   max-width: none !important;
@@ -1040,8 +1031,6 @@ footer a {
   }
 }
 
-/* СТРАНИЦА ПЕРСОНАЖА */
-
 #character .back-link {
   display: none !important;
 }
@@ -1092,128 +1081,331 @@ footer a {
 
   pointer-events: none;
 }
+#timeline {
+  --tl-hover: #5f7a4a;
+}
+#timeline h2 {
+  text-align: center;
+  font-size: var(--subtitle);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: var(--s16);
+}
+.tl-board {
+  background: url("assets/timeline/taimline.webp") center/100% 100% no-repeat;
+  padding: clamp(28px, 7vw, 90px) clamp(20px, 7vw, 80px);
+  display: grid;
+  gap: clamp(16px, 2vw, 28px);
+}
+.tl-card {
+  background: url("assets/timeline/taimline-data.webp") center/100% 100%
+    no-repeat;
+  padding: clamp(20px, 4vw, 40px) clamp(20px, 4vw, 44px);
+  color: #1d1b17;
+}
+.tl-card h3 {
+  font-size: clamp(1.6rem, 1rem + 2vw, 3rem);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-bottom: clamp(12px, 2vw, 20px);
+  font-weight: 400;
+  color: #1d1b17;
+}
+.tl-fields {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: clamp(10px, 2vw, 28px);
+}
+.tl-field {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(64px, 8vw, 96px);
+  cursor: text;
+}
+.tl-field.s {
+  width: clamp(96px, 14vw, 150px);
+  background: url("assets/timeline/taimline-den-mesyats.webp") center/100% 100%
+    no-repeat;
+}
+.tl-field.l {
+  width: clamp(170px, 27vw, 300px);
+  background: url("assets/timeline/taimline-god.webp") center/100% 100%
+    no-repeat;
+}
+.tl-field input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font: inherit;
+  font-size: clamp(1.6rem, 1rem + 2.2vw, 3rem);
+  letter-spacing: 0.08em;
+  outline: none;
+  color: var(--heading);
+  caret-color: var(--tl-hover);
+  transition: color 0.18s ease;
+}
+.tl-field:hover input,
+.tl-field input:focus {
+  color: var(--tl-hover);
+}
+.tl-field input::selection {
+  background: transparent;
+  color: var(--tl-hover);
+}
+.tl-field input::-moz-selection {
+  background: transparent;
+  color: var(--tl-hover);
+}
+.tl-field small {
+  display: none;
+}
+.tl-hint {
+  display: block;
+  width: clamp(180px, 24vw, 300px);
+  height: auto;
+  margin: 0 0 0 clamp(8px, 2vw, 24px);
+  pointer-events: none;
+  user-select: none;
+}
+.tl-note {
+  min-height: 1.5em;
+  margin-top: var(--s6);
+  text-align: center;
+  font-size: var(--sm);
+  color: var(--heading);
+}
+#character .character-pager {
+  position: relative;
+  overflow: visible;
+  margin-bottom: clamp(90px, 10vw, 220px);
+}
+#character .character-pager > .hint {
+  position: absolute !important;
+  right: auto !important;
+  bottom: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+  pointer-events: none;
+  user-select: none;
+}
+#character .character-pager > .hint-tuda {
+  transform: translate(-100%, -100%) !important;
+}
+#character .character-pager > .hint-mudbord {
+  transform: translateX(-50%) !important;
+  transition: opacity 0.2s ease;
+}
+#character:has([data-person-view="mood"][aria-pressed="true"]) .hint-mudbord {
+  opacity: 0;
+  visibility: hidden;
+}
+#character .view-dots button:focus:not(:focus-visible) {
+  outline: none;
+}
 
-/* ===== Таймлайн ===== */
-#timeline{--tl-hover:#5f7a4a}
-#timeline h2{text-align:center;font-size:var(--subtitle);text-transform:uppercase;letter-spacing:.1em;margin-bottom:var(--s16)}
-.tl-board{background:url("assets/timeline/taimline.webp") center/100% 100% no-repeat;padding:clamp(28px,7vw,90px) clamp(20px,7vw,80px);display:grid;gap:clamp(16px,2vw,28px)}
-.tl-card{background:url("assets/timeline/taimline-data.webp") center/100% 100% no-repeat;padding:clamp(20px,4vw,40px) clamp(20px,4vw,44px);color:#1d1b17}
-.tl-card h3{font-size:clamp(1.6rem,1rem + 2vw,3rem);text-transform:uppercase;letter-spacing:.15em;margin-bottom:clamp(12px,2vw,20px);font-weight:400;color:#1d1b17}
-.tl-fields{display:flex;flex-wrap:nowrap;gap:clamp(10px,2vw,28px)}
-.tl-field{position:relative;display:grid;place-items:center;height:clamp(64px,8vw,96px);cursor:text}
-.tl-field.s{width:clamp(96px,14vw,150px);background:url("assets/timeline/taimline-den-mesyats.webp") center/100% 100% no-repeat}
-.tl-field.l{width:clamp(170px,27vw,300px);background:url("assets/timeline/taimline-god.webp") center/100% 100% no-repeat}
-.tl-field input{width:100%;height:100%;border:0;background:transparent;text-align:center;font:inherit;font-size:clamp(1.6rem,1rem + 2.2vw,3rem);letter-spacing:.08em;outline:none;color:var(--heading);caret-color:var(--tl-hover);transition:color .18s ease}
-.tl-field:hover input,.tl-field input:focus{color:var(--tl-hover)}
-.tl-field input::selection{background:transparent;color:var(--tl-hover)}
-.tl-field input::-moz-selection{background:transparent;color:var(--tl-hover)}
-.tl-field small{display:none}
-.tl-hint{display:block;width:clamp(180px,24vw,300px);height:auto;margin:0 0 0 clamp(8px,2vw,24px);pointer-events:none;user-select:none}
-.tl-note{min-height:1.5em;margin-top:var(--s6);text-align:center;font-size:var(--sm);color:var(--heading)}
+html.is-touch .site-header {
+  font-size: calc(var(--sm) * var(--m)) !important;
+  padding-block: 48px !important;
+}
+html.is-touch .site-header a {
+  min-height: calc(44px * var(--m)) !important;
+  gap: 18px !important;
+}
+html.is-touch .site-header nav {
+  gap: calc(1rem * var(--m)) !important;
+}
+html.is-touch .site-header .hand-icon {
+  width: calc(36px * var(--m)) !important;
+  height: auto !important;
+}
 
-/* ===== Подсказки в профайлах ===== */
-#character .character-pager{position:relative;overflow:visible;margin-bottom:clamp(90px,10vw,220px)}
-#character .character-pager > .hint{position:absolute !important;right:auto !important;bottom:auto !important;height:auto !important;max-width:none !important;margin:0 !important;pointer-events:none;user-select:none}
-#character .character-pager > .hint-tuda{transform:translate(-100%,-100%) !important}
-#character .character-pager > .hint-mudbord{transform:translateX(-50%) !important;transition:opacity .2s ease}
-#character:has([data-person-view="mood"][aria-pressed="true"]) .hint-mudbord{opacity:0;visibility:hidden}
-#character .view-dots button:focus:not(:focus-visible){outline:none}
+html.is-touch .menu-row {
+  min-height: calc(140px * var(--m2)) !important;
+  font-size: calc(var(--subtitle) * var(--m2)) !important;
+}
+html.is-touch .menu-row .hand-icon {
+  width: calc(80px * var(--m2)) !important;
+}
 
-/* ===== Мобильная версия: крупная навигация ===== */
-html.is-touch{--m:2.4;--m2:1.7}
-
-html.is-touch .site-header{font-size:calc(var(--sm) * var(--m)) !important;padding-block:48px !important}
-html.is-touch .site-header a{min-height:calc(44px * var(--m)) !important;gap:18px !important}
-html.is-touch .site-header nav{gap:calc(1rem * var(--m)) !important}
-html.is-touch .site-header .hand-icon{width:calc(36px * var(--m)) !important;height:auto !important}
-
-html.is-touch .menu-row{min-height:calc(140px * var(--m2)) !important;font-size:calc(var(--subtitle) * var(--m2)) !important}
-html.is-touch .menu-row .hand-icon{width:calc(80px * var(--m2)) !important}
-
-html.is-touch #home .section-cards h2{font-size:calc(42px * var(--m2)) !important}
+html.is-touch #home .section-cards h2 {
+  font-size: calc(42px * var(--m2)) !important;
+}
 html.is-touch .hand-open-link img,
 html.is-touch .open-image-link img,
-html.is-touch .person-card .person-open-link img{width:calc(130px * var(--m2)) !important;max-height:none !important}
-html.is-touch .person-card h2{font-size:calc(var(--lg) * var(--m2)) !important}
+html.is-touch .person-card .person-open-link img {
+  width: calc(130px * var(--m2)) !important;
+  max-height: none !important;
+}
+html.is-touch .person-card h2 {
+  font-size: calc(var(--lg) * var(--m2)) !important;
+}
 
-html.is-touch #character .character-pager .image-button img{width:calc(130px * var(--m2)) !important;max-height:none !important}
-html.is-touch #character .view-dots button{width:calc(48px * var(--m)) !important;height:calc(48px * var(--m)) !important}
-html.is-touch #character .view-dots img{width:calc(40px * var(--m)) !important;height:calc(40px * var(--m)) !important}
+html.is-touch #character .character-pager .image-button img {
+  width: calc(130px * var(--m2)) !important;
+  max-height: none !important;
+}
+html.is-touch #character .view-dots button {
+  width: calc(48px * var(--m)) !important;
+  height: calc(48px * var(--m)) !important;
+}
+html.is-touch #character .view-dots img {
+  width: calc(40px * var(--m)) !important;
+  height: calc(40px * var(--m)) !important;
+}
 
-html.is-touch .lm-zoom button{width:calc(60px * var(--m)) !important;height:calc(60px * var(--m)) !important}
-html.is-touch .lm-chapter{min-height:calc(44px * var(--m)) !important}
+html.is-touch .lm-zoom button {
+  width: calc(60px * var(--m)) !important;
+  height: calc(60px * var(--m)) !important;
+}
+html.is-touch .lm-chapter {
+  min-height: calc(44px * var(--m)) !important;
+}
 
-html.is-touch .tl-field.s{width:calc(150px * 1.45) !important}
-html.is-touch .tl-field.l{width:calc(300px * 1.45) !important}
-html.is-touch .tl-field{height:calc(96px * 1.45) !important}
-html.is-touch .tl-field input{font-size:calc(3rem * 1.45) !important}
-html.is-touch .tl-hint{width:calc(300px * 1.45) !important}
+html.is-touch .tl-field.s {
+  width: calc(150px * 1.45) !important;
+}
+html.is-touch .tl-field.l {
+  width: calc(300px * 1.45) !important;
+}
+html.is-touch .tl-field {
+  height: calc(96px * 1.45) !important;
+}
+html.is-touch .tl-field input {
+  font-size: calc(3rem * 1.45) !important;
+}
+html.is-touch .tl-hint {
+  width: calc(300px * 1.45) !important;
+}
 
-#timeline .tl-note{color:var(--text,#e4dfcd) !important;font-size:calc(var(--sm) * 1.2) !important;letter-spacing:.04em}
-
-/* ===== Миросоздание и Мироустройство: картинка до низа экрана ===== */
+#timeline .tl-note {
+  color: var(--text, #e4dfcd) !important;
+  font-size: calc(var(--sm) * 1.2) !important;
+  letter-spacing: 0.04em;
+}
 body[data-page="origin"],
-body[data-page="rules"]{display:flex;flex-direction:column;min-height:100dvh}
+body[data-page="rules"] {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
 
 body[data-page="origin"] #main,
-body[data-page="rules"] #main{flex:1 0 auto;display:flex;flex-direction:column}
+body[data-page="rules"] #main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
 
 #origin.page:not([hidden]),
-#rules.page:not([hidden]){flex:1 0 auto;display:flex;flex-direction:column}
+#rules.page:not([hidden]) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
 
 #origin > img.article-art,
-#rules > img.article-art{flex:1 0 auto;min-height:0;height:auto;object-fit:cover;object-position:center top}
-
-/* ===== Телефон: крупный текст в Миросоздании и Мироустройстве ===== */
+#rules > img.article-art {
+  flex: 1 0 auto;
+  min-height: 0;
+  height: auto;
+  object-fit: cover;
+  object-position: center top;
+}
 html.is-touch #origin #origin-list,
-html.is-touch #rules #rules-list{
-  width:94% !important;
-  padding:calc(var(--s8) * 2) calc(var(--s8) * 2.2) !important;
-  font-size:calc(var(--base) * 2.2) !important;
-  line-height:1.5 !important;
+html.is-touch #rules #rules-list {
+  width: 94% !important;
+  padding: calc(var(--s8) * 2) calc(var(--s8) * 2.2) !important;
+  font-size: calc(var(--base) * 2.2) !important;
+  line-height: 1.5 !important;
 }
 html.is-touch #origin-list li,
-html.is-touch #rules-list li{padding-left:.4em}
+html.is-touch #rules-list li {
+  padding-left: 0.4em;
+}
 html.is-touch #origin-list li + li,
-html.is-touch #rules-list li + li{margin-top:1em !important}
+html.is-touch #rules-list li + li {
+  margin-top: 1em !important;
+}
 
 html.is-touch #origin > h1,
-html.is-touch #rules > h1{font-size:calc(var(--title) * 1.6) !important}
+html.is-touch #rules > h1 {
+  font-size: calc(var(--title) * 1.6) !important;
+}
 html.is-touch #origin > h2,
-html.is-touch #rules > h2{font-size:calc(var(--subtitle) * 1.7) !important;margin-bottom:var(--s12) !important}
-
-/* ===== Телефон: зелёная подсветка при нажатии ===== */
+html.is-touch #rules > h2 {
+  font-size: calc(var(--subtitle) * 1.7) !important;
+  margin-bottom: var(--s12) !important;
+}
 html.is-touch :is(.site-header a, .back-link, .text-button):is(:active, .tap),
-html.is-touch .menu-row:not(:disabled):not([aria-disabled="true"]):is(:active, .tap){
-  color:var(--limb-hover,#5d6444) !important;
-  text-shadow:0 0 14px rgb(93 100 68 / 40%);
-  opacity:1 !important;
+html.is-touch
+  .menu-row:not(:disabled):not([aria-disabled="true"]):is(:active, .tap) {
+  color: var(--limb-hover, #5d6444) !important;
+  text-shadow: 0 0 14px rgb(93 100 68 / 40%);
+  opacity: 1 !important;
 }
-html.is-touch .menu-row:not(:disabled):not([aria-disabled="true"]):is(:active, .tap) .hand-icon{translate:5px 0}
-
-html.is-touch :is(#home .section-picture, .characters-grid .portrait):is(:active, .tap){
-  opacity:1 !important;
-  filter:drop-shadow(0 0 9px rgb(172 111 64 / 60%));
-  translate:0 -4px;
-}
-
-html.is-touch :is(.hand-open-link, .open-image-link, .image-button:not(:disabled)):is(:active, .tap){opacity:1 !important}
-html.is-touch :is(.hand-open-link, .open-image-link, .image-button:not(:disabled)):is(:active, .tap) img:not(.hint){
-  filter:brightness(0) saturate(100%) invert(38%) sepia(15%) saturate(817%) hue-rotate(34deg) brightness(92%) contrast(87%) drop-shadow(0 0 6px rgb(93 100 68 / 55%));
-  scale:1.045;
+html.is-touch
+  .menu-row:not(:disabled):not([aria-disabled="true"]):is(:active, .tap)
+  .hand-icon {
+  translate: 5px 0;
 }
 
-html.is-touch :is(.lm-zoom button, .lm-chapter, button[data-zoom]):not(:disabled):is(:active, .tap){opacity:1 !important}
-html.is-touch :is(.lm-zoom button, .lm-chapter, button[data-zoom]):not(:disabled):is(:active, .tap) img{
-  filter:drop-shadow(0 0 6px rgb(93 100 68 / 55%));
-  scale:1.045;
+html.is-touch
+  :is(#home .section-picture, .characters-grid .portrait):is(:active, .tap) {
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 9px rgb(172 111 64 / 60%));
+  translate: 0 -4px;
 }
-html.is-touch .lm-zoom button[data-zoom="in"]:is(:active, .tap) img{content:url("./assets/buttons/zoom-in-hover.webp")}
-html.is-touch .lm-zoom button[data-zoom="out"]:is(:active, .tap) img{content:url("./assets/buttons/zoom-out-hover.webp")}
 
-html.is-touch .view-dots button:is(:active, .tap) img{filter:drop-shadow(0 0 6px rgb(93 100 68 / 55%));scale:1.08}
+html.is-touch
+  :is(.hand-open-link, .open-image-link, .image-button:not(:disabled)):is(
+    :active,
+    .tap
+  ) {
+  opacity: 1 !important;
+}
+html.is-touch
+  :is(.hand-open-link, .open-image-link, .image-button:not(:disabled)):is(
+    :active,
+    .tap
+  )
+  img:not(.hint) {
+  filter: brightness(0) saturate(100%) invert(38%) sepia(15%) saturate(817%)
+    hue-rotate(34deg) brightness(92%) contrast(87%)
+    drop-shadow(0 0 6px rgb(93 100 68 / 55%));
+  scale: 1.045;
+}
 
-/* Общие коэффициенты однотипных сенсорных элементов; desktop viewport сохранён. */
+html.is-touch
+  :is(.lm-zoom button, .lm-chapter, button[data-zoom]):not(:disabled):is(
+    :active,
+    .tap
+  ) {
+  opacity: 1 !important;
+}
+html.is-touch
+  :is(.lm-zoom button, .lm-chapter, button[data-zoom]):not(:disabled):is(
+    :active,
+    .tap
+  )
+  img {
+  filter: drop-shadow(0 0 6px rgb(93 100 68 / 55%));
+  scale: 1.045;
+}
+html.is-touch .lm-zoom button[data-zoom="in"]:is(:active, .tap) img {
+  content: url("./assets/buttons/zoom-in-hover.webp");
+}
+html.is-touch .lm-zoom button[data-zoom="out"]:is(:active, .tap) img {
+  content: url("./assets/buttons/zoom-out-hover.webp");
+}
+
+html.is-touch .view-dots button:is(:active, .tap) img {
+  filter: drop-shadow(0 0 6px rgb(93 100 68 / 55%));
+  scale: 1.08;
+}
 html.is-touch {
   --touch-scale: 2;
   --m: var(--touch-scale);
