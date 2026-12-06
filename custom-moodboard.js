@@ -1,6 +1,7 @@
 "use strict";
 (() => {
   const base = new URL('.', document.currentScript.src);
+  const H = 1331.371394938199;
   function init() {
     const page = document.querySelector('#custom-character');
     if (!page || document.querySelector('#cc-moodboard')) return Boolean(page);
@@ -23,6 +24,11 @@
     const status = make('p', 'cm-status'); status.setAttribute('role', 'status');
     const stage = make('div', 'cm-stage'); stage.tabIndex = 0;
     stage.setAttribute('aria-label', 'Мудборд персонажа');
+    const mat = make('div', 'cm-mat'); mat.append(stage);
+    const matImage = new Image(); matImage.src = new URL('assets/sozdai-sebya/new/Group%2069.png', base).href;
+    const outerFrame = new Image(); outerFrame.className = 'cm-frame-art'; outerFrame.alt = ''; outerFrame.draggable = false;
+    outerFrame.src = window.LIMB?.frames?.character || new URL('assets/frames/character-sheet.webp', base).href; mat.append(outerFrame);
+    const frameReady = Promise.all([matImage.decode(), outerFrame.decode()]); frameReady.catch(() => {});
     const input = make('input'); input.type = 'file'; input.multiple = true;
     input.accept = 'image/jpeg,image/png,image/webp'; input.hidden = true;
     const picker = make('dialog'); picker.id = 'cm-picker';
@@ -36,9 +42,9 @@
     function paint() {
       items.forEach((item, index) => {
         item.el.style.left = item.x / 10 + '%';
-        item.el.style.top = item.y / 7 + '%';
+        item.el.style.top = item.y / H * 100 + '%';
         item.el.style.width = item.w / 10 + '%';
-        item.el.style.height = item.h / 7 + '%';
+        item.el.style.height = item.h / H * 100 + '%';
         item.el.style.zIndex = String(index + 1);
         item.el.classList.toggle('cm-selected', item === selected);
       });
@@ -47,10 +53,10 @@
     }
     function fit(item) {
       item.x = clamp(item.x, 0, 1000 - item.w);
-      item.y = clamp(item.y, 0, 700 - item.h);
+      item.y = clamp(item.y, 0, H - item.h);
     }
     function resize(item, factor) {
-      factor = clamp(factor, Math.max(30 / item.w, 30 / item.h), Math.min(1000 / item.w, 700 / item.h));
+      factor = clamp(factor, Math.max(30 / item.w, 30 / item.h), Math.min(1000 / item.w, H / item.h));
       item.w *= factor; item.h *= factor; fit(item); paint();
     }
     function remove() {
@@ -73,7 +79,7 @@
         const el = make('div', 'cm-item'); el.tabIndex = 0;
         el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Картинка: стрелки — перемещение, плюс и минус — размер, Delete — удалить');
         const handle = make('span', 'cm-resize'); handle.setAttribute('aria-hidden', 'true');
-        const item = {src, owned, img, el, w, h, x:(1000-w)/2, y:(700-h)/2};
+        const item = {src, owned, img, el, w, h, x:(1000-w)/2, y:(H-h)/2};
         el.append(img, handle); stage.append(el); items.push(item); selected = item;
         el.addEventListener('pointerdown', e => {
           if (e.button !== 0 || !e.isPrimary) return;
@@ -118,6 +124,7 @@
       if (!Array.isArray(files)) throw Error('Неверный каталог');
       const fragment = document.createDocumentFragment();
       files.forEach((file, index) => {
+        if (typeof file === 'string' && ['Group 69.png','Frame 8.png'].includes(file.split('/').pop())) return;
         if (typeof file !== 'string' || !file.startsWith('assets/sozdai-sebya/new/') || file.split('/').includes('..') || !/\.(png|jpe?g|webp)$/i.test(file)) return;
         const src = new URL(file.split('/').map(encodeURIComponent).join('/'), base).href;
         const b = make('button'); b.type = 'button'; b.setAttribute('aria-label', 'Добавить предмет '+(index+1));
@@ -153,12 +160,17 @@
       epoch++; items.forEach(item => { item.el.remove(); if (item.owned) URL.revokeObjectURL(item.src); });
       items = []; selected = null; drag = null; status.textContent = ''; paint();
     }, 'clear');
-    const download = button('Скачать PNG', tools, () => {
+    const download = button('Скачать PNG', tools, async () => {
       if (!items.length) return;
       try {
-        const output = document.createElement('canvas'); output.width = 2000; output.height = 1400;
+        await frameReady;
+        const output = document.createElement('canvas'); output.width = 2000; output.height = 2560;
         const ctx = output.getContext('2d');
-        items.forEach(item => ctx.drawImage(item.img, item.x*2, item.y*2, item.w*2, item.h*2));
+        ctx.drawImage(matImage, 0, 0, output.width, output.height);
+        const area = {x:0.0755*output.width, y:0.05859375*output.height, w:0.8495*output.width, h:0.88359375*output.height};
+        ctx.save(); ctx.beginPath(); ctx.rect(area.x, area.y, area.w, area.h); ctx.clip();
+        items.forEach(item => ctx.drawImage(item.img, area.x+item.x/1000*area.w, area.y+item.y/H*area.h, item.w/1000*area.w, item.h/H*area.h));
+        ctx.restore(); ctx.drawImage(outerFrame, 0, 0, output.width, output.height);
         output.toBlob(blob => {
           if (!blob) { status.textContent = 'Не удалось сохранить изображение.'; return; }
           const url = URL.createObjectURL(blob), link = make('a');
@@ -168,7 +180,7 @@
       } catch { status.textContent = 'Не удалось сохранить изображение.'; }
     }, 'download');
     stage.addEventListener('pointerdown', e => { if (e.target === stage) { selected = null; paint(); } });
-    root.append(title, tools, edit, status, stage, input); page.append(root); paint();
+    root.append(title, tools, edit, status, mat, input); page.append(root); paint();
     const card = document.querySelector('#cc-card');
     if (card && !card.querySelector('.cm-card-link')) {
       const link = make('a', 'cm-card-link', 'Мудборд'); link.href = '#custom-character/moodboard'; card.append(link);

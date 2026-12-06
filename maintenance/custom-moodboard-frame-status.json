@@ -1,0 +1,16 @@
+{
+  "status": "browser_checks_passed",
+  "live_site_checked": false,
+  "asset_count": 394,
+  "checks": [
+    "original mat and common character frame",
+    "original red button artwork",
+    "native portrait ratio",
+    "image proportions retained",
+    "drag follows pointer on both axes",
+    "PNG includes background and frame",
+    "profile dots preserved",
+    "decoration excluded from item catalog"
+  ],
+  "production_writes_during_tests": 0
+}
