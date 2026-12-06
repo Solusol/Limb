@@ -1,0 +1,18 @@
+{
+  "status": "browser_checks_passed",
+  "live_site_checked": false,
+  "asset_count": 394,
+  "checks": [
+    "profile and moodboard bottom dots",
+    "shared dot artwork",
+    "profile retained on view switch",
+    "moodboard retained on view switch",
+    "catalog selection",
+    "photo upload",
+    "resize",
+    "layer ordering",
+    "PNG download",
+    "clear without resetting profile"
+  ],
+  "production_writes_during_tests": 0
+}
