@@ -1,0 +1,78 @@
+name: Fix photo only note placement
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fix-photo-only-notes.yml']
+permissions:
+  contents: write
+  pages: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Correct photo-only validation
+        shell: python
+        run: |
+          import pathlib,subprocess
+          p=pathlib.Path('board.js');s=p.read_text(encoding='utf-8')
+          if 'function editorIssue(message)' not in s:
+              def once(old,new):
+                  global s
+                  assert s.count(old)==1,'Expected validation source changed: '+old[:60]
+                  s=s.replace(old,new,1)
+              once('if (!p.text.trim() && !p.stickers.length) {','if (!p.photo && !p.text.trim() && !p.stickers.length) {')
+              once('status("Добавь текст или хотя бы один стикер на бумагу.");','editorIssue("Добавь фото, текст или хотя бы один стикер.");')
+              once('status("Текст не помещается на бумаге. Уменьши шрифт или сократи записку.");','editorIssue("Текст не помещается. Уменьши шрифт или сократи записку.");')
+              helper='  function editorIssue(message) {\n    status(message);\n    let issue = $("bn-validation-error");\n    if (!issue) {\n      issue = node("p", "bn-validation-error");\n      issue.id = "bn-validation-error";\n      issue.setAttribute("role", "alert");\n      issue.style.cssText = "margin:0;text-align:center;grid-column:1/-1";\n      $("bn-place").before(issue);\n    }\n    issue.textContent = message;\n  }\n\n'
+              once('  function editorValid() {',helper+'  function editorValid() {\n    $("bn-validation-error")?.remove();')
+              once('  function renderPreview() {','  function renderPreview() {\n    $("bn-validation-error")?.remove();')
+              once('      text &&\n      (text.scrollHeight','      p.text.trim() && text &&\n      (text.scrollHeight')
+              p.write_text(s,encoding='utf-8')
+          subprocess.run(['node','--check','board.js'],check=True)
+          p=pathlib.Path('index.html');s=p.read_text(encoding='utf-8')
+          old='./board.js?v=photo-layout-v1';new='./board.js?v=photo-only-v1'
+          assert s.count(old)==1 or s.count(new)==1
+          p.write_text(s.replace(old,new),encoding='utf-8')
+      - run: python -m pip install playwright pyyaml && python -m playwright install --with-deps chromium
+      - name: Test empty-note rejection and photo-only publication with mocked backend
+        shell: python
+        run: |
+          import json,pathlib,subprocess,sys,yaml
+          steps=yaml.safe_load(pathlib.Path('.github/workflows/install-board-photo.yml').read_text(encoding='utf-8'))['jobs']['install']['steps']
+          test=next(s['run'] for s in steps if s.get('name')=='Browser checks with fully mocked Supabase')
+          assert 'Проверка фото' in test
+          test=test.replace('Проверка фото','')
+          old="page.wait_for_selector('#bn-editor:not([hidden])')"
+          assert test.count(old)==1
+          test=test.replace(old,old+"; page.locator('#bn-place').evaluate('(e)=>e.click()'); page.wait_for_selector('#bn-validation-error'); assert page.locator('#bn-validation-error').text_content()=='Добавь фото, текст или хотя бы один стикер.'")
+          old="page.locator('#bn-publish').evaluate('(e)=>e.click()')"
+          assert test.count(old)==1
+          test=test.replace(old,old+"; page.wait_for_function(\"document.querySelector('#bn-status').textContent.startsWith('Опубликовано.')\")")
+          test=test.replace("assert len(rows)==1 and len(uploads)==2","assert len(rows)==1 and len(uploads)==2 and rows[0]['payload']['text']=='' and rows[0]['payload']['stickers']==[]")
+          subprocess.run([sys.executable,'-c',test],check=True,timeout=180)
+          report=pathlib.Path('maintenance/board-photo-status.json');data=json.loads(report.read_text(encoding='utf-8'))
+          data['checks']+=['empty note rejected with visible error','photo-only placement and mocked publication without text or stickers']
+          report.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+      - name: Save tested fix
+        run: |
+          set -euo pipefail
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- board.js index.html maintenance/board-photo-status.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'fix: allow photo-only notes and display placement validation failures'
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Request Pages update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST repos/Solusol/Limb/pages/builds
