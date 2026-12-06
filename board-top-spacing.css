@@ -1,0 +1,24 @@
+/* Keep the action button in place without reserving a full empty row. */
+#bulletin-board #bn-board-view > .bn-toolbar {
+  position: absolute !important;
+  top: calc(clamp(24px, 5vw, 72px) + 32px) !important;
+  right: calc(clamp(24px, 5vw, 72px) + 16px) !important;
+  left: auto !important;
+  width: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+@media (max-width: 760px) {
+  #bulletin-board #bn-board-view > .bn-toolbar {
+    top: 40px !important;
+    right: 20px !important;
+  }
+}
+/* Management controls must retain their own space when visible. */
+#bulletin-board #bn-board-view:has(#bn-open-tools:not([hidden])) > .bn-toolbar {
+  position: sticky !important;
+  top: 12px !important;
+  right: auto !important;
+  align-self: flex-end;
+}

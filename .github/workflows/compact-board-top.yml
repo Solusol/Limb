@@ -1,0 +1,86 @@
+name: Remove empty space above board notes
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/compact-board-top.yml']
+permissions:
+  contents: write
+  pages: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Connect isolated board spacing stylesheet
+        shell: python
+        run: |
+          import pathlib
+          p=pathlib.Path('index.html');s=p.read_text(encoding='utf-8')
+          link='  <link rel="stylesheet" href="./board-top-spacing.css?v=1">'
+          if link not in s:
+              old='  <link rel="stylesheet" href="./board.css?v=board-4800-2">'
+              assert s.count(old)==1,'Unexpected stylesheet anchor'
+              s=s.replace(old,old+'\n'+link,1)
+              p.write_text(s,encoding='utf-8')
+      - run: python -m pip install playwright && python -m playwright install --with-deps chromium
+      - name: Verify field moves up without moving notes relative to one another
+        shell: python
+        run: |
+          import functools,http.server,json,pathlib,threading,urllib.parse
+          from playwright.sync_api import sync_playwright
+          css=pathlib.Path('board-top-spacing.css').read_text(encoding='utf-8')
+          rows=[{'id':f'00000000-0000-4000-8000-{i:012d}','owner_id':'11111111-1111-4111-8111-111111111111','x':x,'y':y,'width':240,'version':1,'is_visible':True,'created_at':'2026-12-06T15:00:00Z','payload':{'kind':'note','paperId':'p01','ratio':1.414,'text':'','font':4.5,'tx':0.12,'ty':0.12,'stickers':[]}} for i,x,y in [(1,0,0),(2,350,160)]]
+          def route(r):
+              u=r.request.url
+              if u.startswith('http://127.0.0.1:8096/'):
+                  if urllib.parse.urlsplit(u).path.endswith('/board-top-spacing.css'):r.fulfill(status=200,content_type='text/css',body='');return
+                  r.continue_();return
+              if '/rest/v1/limb_board_notes' in u and r.request.method=='GET':r.fulfill(status=200,content_type='application/json',body=json.dumps(rows),headers={'Access-Control-Allow-Origin':'*'});return
+              r.abort()
+          server=http.server.ThreadingHTTPServer(('127.0.0.1',8096),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(pathlib.Path.cwd())))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          snapshot="""() => {const view=document.querySelector('#bn-board-view'),toolbar=view.querySelector('.bn-toolbar'),button=document.querySelector('#bn-new'),world=document.querySelector('#bn-world');return {world:world.getBoundingClientRect().toJSON(),button:button.getBoundingClientRect().toJSON(),position:getComputedStyle(toolbar).position,notes:[...world.querySelectorAll('.bn-note[data-id]')].map(n=>({id:n.dataset.id,rect:n.getBoundingClientRect().toJSON()}))};}"""
+          checks=[]
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch()
+              for width in [1440,1920]:
+                  page=browser.new_page(viewport={'width':width,'height':1000});page.route('**/*',route)
+                  page.goto('http://127.0.0.1:8096/#board',wait_until='load')
+                  page.wait_for_function("document.documentElement.classList.contains('bn-direct-ready')")
+                  page.wait_for_selector('#bn-world .bn-note[data-id]')
+                  page.evaluate('document.fonts.ready');before=page.evaluate(snapshot)
+                  page.add_style_tag(content=css);after=page.evaluate(snapshot)
+                  lift=before['world']['y']-after['world']['y']
+                  assert lift>50 and after['position']=='absolute',(width,before,after)
+                  assert abs(before['button']['x']-after['button']['x'])<2 and abs(before['button']['y']-after['button']['y'])<2,'Action button moved'
+                  assert len(before['notes'])==len(after['notes'])==2
+                  for a,b in zip(before['notes'],after['notes']):
+                      assert a['id']==b['id'] and abs(a['rect']['x']-b['rect']['x'])<1
+                      assert abs((a['rect']['y']-b['rect']['y'])-lift)<1
+                  checks.append({'viewport':width,'field_lift_px':round(lift,2),'relative_note_positions_unchanged':True,'button_position_unchanged':True})
+                  page.close()
+              browser.close()
+          server.shutdown()
+          pathlib.Path('maintenance/board-top-spacing-status.json').write_text(json.dumps({'status':'browser_checks_passed','mocked_backend':True,'live_site_checked':False,'checks':checks,'production_writes_during_tests':0,'database_coordinates_changed':False},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+      - name: Commit verified layout link and report
+        run: |
+          set -euo pipefail
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html maintenance/board-top-spacing-status.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'fix: remove empty toolbar row above board notes'
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Request Pages update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST repos/Solusol/Limb/pages/builds
