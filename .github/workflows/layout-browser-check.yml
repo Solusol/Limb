@@ -55,6 +55,18 @@ jobs:
               b=io.BytesIO(); Image.new('RGB',(width,height),color).save(b,format='PNG')
               return {'name':'test.png','mimeType':'image/png','buffer':b.getvalue()}
           portrait=fixture(480,640,'#446688'); landscape=fixture(640,320,'#886644')
+          def stable_png(page,label):
+              previous=None
+              for attempt in range(6):
+                  png=page.screenshot(full_page=True,animations='disabled')
+                  current=Image.open(io.BytesIO(png)).convert('RGB')
+                  if attempt==0:(out/f'{label}-first-paint.png').write_bytes(png)
+                  if previous is not None and current.size==previous.size and ImageChops.difference(previous,current).getbbox() is None:
+                      (out/f'{label}.png').write_bytes(png)
+                      return attempt+1
+                  previous=current
+                  page.wait_for_timeout(200)
+              raise AssertionError(label+' screenshot did not stabilize in 6 captures')
           def capture(stage):
               result={}
               with sync_playwright() as p:
@@ -76,8 +88,8 @@ jobs:
                       def shot(name):
                           settle(); page.evaluate('window.scrollTo(0,0)'); page.wait_for_timeout(100)
                           key=f'{w}-{name}'
-                          page.screenshot(path=str(out/f'{stage}-{key}.png'),full_page=True,animations='disabled')
-                          result[key]={'errors':sorted(set(errors)),'visible':page.locator('#main > .page:visible').count()}
+                          attempts=stable_png(page,f'{stage}-{key}')
+                          result[key]={'errors':sorted(set(errors)),'visible':page.locator('#main > .page:visible').count(),'capture_attempts':attempts}
                       for fragment in ['home','characters','character/chan/profile','custom-character','board']:
                           page.goto('http://127.0.0.1:8090/#'+fragment,wait_until='load')
                           shot(fragment.replace('/','-'))
@@ -211,18 +223,23 @@ jobs:
           assert changed<=allowed,'Unexpected changed files: '+repr(changed-allowed)
           after=capture('after')
           assert before.keys()==after.keys()
-          comparisons={}
+          comparisons={};failures=[]
           for key,a in before.items():
               b=after[key]
-              assert a['visible']==b['visible'],key+' visibility changed'
-              assert set(b['errors'])<=set(a['errors']),key+' new JavaScript errors'
+              if a['visible']!=b['visible']:failures.append(key+' visibility changed')
+              if not set(b['errors'])<=set(a['errors']):failures.append(key+' new JavaScript errors')
               left=Image.open(out/f'before-{key}.png').convert('RGB');right=Image.open(out/f'after-{key}.png').convert('RGB')
-              assert left.size==right.size,key+' page dimensions changed'
-              difference=ImageChops.difference(left,right)
-              changed=sum(max(pixel)>12 for pixel in difference.getdata())/(left.width*left.height)
+              if left.size!=right.size:
+                  comparisons[key]={'before_size':list(left.size),'after_size':list(right.size)}
+                  failures.append(key+' page dimensions changed');continue
+              difference=ImageChops.difference(left,right);r,g,b=difference.split()
+              maximum=ImageChops.lighter(ImageChops.lighter(r,g),b)
+              mask=maximum.point([0 if n<=12 else 255 for n in range(256)])
+              changed=mask.histogram()[255]/(left.width*left.height)
               comparisons[key]=changed
-              assert changed<=.001,key+f' visual difference {changed:.3%}'
+              if changed>.001:failures.append(key+f' visual difference {changed:.3%}')
           (out/'comparison.json').write_text(json.dumps(comparisons,indent=2),encoding='utf-8')
+          assert not failures,'; '.join(failures)
           server.shutdown()
       - uses: actions/upload-artifact@v4
         if: always()
