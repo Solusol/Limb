@@ -12,7 +12,17 @@
   const $ = selector => document.querySelector(selector);
   const $$ = selector => [...document.querySelectorAll(selector)];
 
-  const state = {
+  document.addEventListener("click", event => {
+  if (!(event.target instanceof Element)) return;
+  const link = event.target.closest("a.skip-link[href='#main']");
+  if (!link || event.defaultPrevented) return;
+  event.preventDefault();
+  const main = document.getElementById("main");
+  main.focus({ preventScroll: true });
+  main.scrollIntoView({ block: "start", behavior: "instant" });
+});
+
+const state = {
     person: null,
     personView: "profile",
     cover: 0,
@@ -250,40 +260,42 @@
   });
 
   function renderPerson(person, view) {
-    state.person = person;
-    state.personView = view;
-
-    $("#character-name").textContent =
-      `${person.name}: ${view === "profile" ? "профайл" : "мудборд"}`;
-
-    const figure = $("#character-sheet");
-
-    figure.replaceChildren(
-      assetImage(
-        personPath(person, view),
-        `${person.name}: ${view === "profile" ? "профайл" : "мудборд"}`,
-        "sheet-image"
-      )
-    );
-
-    const separateFrame = view === "profile"
-      ? D.composition.separateProfileFrame
-      : D.composition.separateMoodFrame;
-
-    if (separateFrame) {
-      figure.append(
-        assetImage(D.frames.character, "", "sheet-frame", true)
-      );
-    }
-
-    $$("[data-person-view]").forEach(button => {
-      const selected = button.dataset.personView === view;
-
-      button.setAttribute("aria-pressed", String(selected));
-      button.querySelector("img").src =
-        selected ? D.ui.activeDot : D.ui.inactiveDot;
-    });
+  const preserve = state.person?.id === person.id && state.personView !== view;
+  const request = state.personRequest = (state.personRequest || 0) + 1;
+  state.person = person;
+  state.personView = view;
+  const label = `${person.name}: ${view === "profile" ? "профайл" : "мудборд"}`;
+  $("#character-name").textContent = label;
+  const figure = $("#character-sheet");
+  const image = assetImage(personPath(person, view), label, "sheet-image");
+  let failed = false;
+  function display() {
+    if (request !== state.personRequest) return;
+    const pager = $("#character .character-pager");
+    const keep = preserve && !$("#character").hidden;
+    const top = keep ? pager.getBoundingClientRect().top : 0;
+    const content = failed ? el("p", "asset-error", "Не удалось загрузить изображение. Переключите представление ещё раз.") : image;
+    figure.replaceChildren(content);
+    const separate = view === "profile" ? D.composition.separateProfileFrame : D.composition.separateMoodFrame;
+    if (separate && !failed) figure.append(assetImage(D.frames.character, "", "sheet-frame", true));
+    figure.removeAttribute("aria-busy");
+    if (keep) window.scrollBy({ top: pager.getBoundingClientRect().top - top, behavior: "instant" });
   }
+  if (preserve) {
+    figure.setAttribute("aria-busy", "true");
+    image.loading = "eager";
+    image.addEventListener("load", display, { once: true });
+    image.addEventListener("error", () => { failed = true; display(); }, { once: true });
+    if (image.complete && image.naturalWidth) display();
+  } else {
+    display();
+  }
+  $$("[data-person-view]").forEach(button => {
+    const selected = button.dataset.personView === view;
+    button.setAttribute("aria-pressed", String(selected));
+    button.querySelector("img").src = selected ? D.ui.activeDot : D.ui.inactiveDot;
+  });
+}
 
   function setPersonView(view) {
     if (!state.person) return;
@@ -716,9 +728,13 @@ $("#person-next").addEventListener("click", () => goToPerson(1));
       `${D.title} — ${heading?.textContent || D.title}`;
   }
 
-  window.addEventListener("hashchange", () => {
+  window.addEventListener("hashchange", event => {
+    const parse = url => new URL(url).hash.match(/^#character\/([^/]+)\/(profile|mood)$/);
+    const before = parse(event.oldURL);
+    const after = parse(event.newURL);
+    const samePersonViewChange = before && after && before[1] === after[1] && before[2] !== after[2];
     route();
-    window.scrollTo({ top: 0, behavior: "instant" });
+    if (!samePersonViewChange) window.scrollTo({ top: 0, behavior: "instant" });
   });
 
   function checkImage(path) {
