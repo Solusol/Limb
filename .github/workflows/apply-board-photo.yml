@@ -1,0 +1,86 @@
+name: Apply board photos to site
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/apply-board-photo.yml']
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: board-photo-install
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright pyyaml && python -m playwright install --with-deps chromium
+      - name: Apply photo feature and correct preview replacement
+        shell: python
+        run: |
+          import pathlib,re,subprocess,sys,yaml
+          steps=yaml.safe_load(pathlib.Path('.github/workflows/install-board-photo.yml').read_text(encoding='utf-8'))['jobs']['install']['steps']
+          path=pathlib.Path('board.js')
+          if '/* PHOTO_SITE_V2 */' not in path.read_text(encoding='utf-8'):
+              patch=next(s['run'] for s in steps if s.get('name')=='Apply exact guarded patches locally')
+              subprocess.run([sys.executable,'-c',patch],check=True)
+              source=path.read_text(encoding='utf-8')
+              def once(old,new):
+                  global source
+                  assert source.count(old)==1,'Source anchor missing: '+old[:90]
+                  source=source.replace(old,new,1)
+              once('photoVersion++; delete state.draft.payload.photo;','photoVersion++;')
+              pattern=r'state\.historyKey = null;\s*\$\("bn-width"\)\.dispatchEvent\(new Event\("input",\{bubbles:true\}\)\);'
+              assert len(re.findall(pattern,source))==1,'Photo history anchor changed'
+              source=re.sub(pattern,'endHistoryGroup(); remember();',source,count=1)
+              once('bounded(state.draft); photoSizeReset(); state.historyKey = null;','state.draft.width = 120; bounded(state.draft); renderPreview(); endHistoryGroup();')
+              once('if (withHistory && draft.payload.paperId === paper.id) return;','if (withHistory && !draft.payload.photo && draft.payload.paperId === paper.id) { draft.width = 120; renderPreview(); return; }')
+              once('draft.payload.kind = "note";\n    draft.payload.paperId = paper.id;','delete draft.payload.photo;\n    draft.width = 120;\n    draft.payload.kind = "note";\n    draft.payload.paperId = paper.id;')
+              once('if (state.draft !== draft || draft.payload.paperId !== paper.id) return;','if (state.draft !== draft || draft.payload.paperId !== paper.id || draft.payload.photo) return;')
+              once('String(button.dataset.paper === draft.payload.paperId)','String(!draft.payload.photo && button.dataset.paper === draft.payload.paperId)')
+              once('/* LIMB_BOARD_PHOTO_V1 */','/* LIMB_BOARD_PHOTO_V1 */\n  /* PHOTO_SITE_V2 */')
+              path.write_text(source,encoding='utf-8')
+          subprocess.run(['node','--check','board.js'],check=True)
+          index=pathlib.Path('index.html');html=index.read_text(encoding='utf-8')
+          for name in ['board','board-config']:
+              old='./'+name+'.js?v=board-4800-2';new='./'+name+'.js?v=photo-site-v2'
+              assert html.count(old)==1 or html.count(new)==1,'Script link changed: '+name
+              html=html.replace(old,new)
+          index.write_text(html,encoding='utf-8')
+      - name: Verify upload, stickers, publication and reload against mock backend
+        shell: python
+        run: |
+          import pathlib,subprocess,sys,yaml
+          steps=yaml.safe_load(pathlib.Path('.github/workflows/install-board-photo.yml').read_text(encoding='utf-8'))['jobs']['install']['steps']
+          test=next(s['run'] for s in steps if s.get('name')=='Browser checks with fully mocked Supabase')
+          old="page.locator('#bn-publish').evaluate('(e)=>e.click()')"
+          assert test.count(old)==1
+          test=test.replace(old,old+"; page.wait_for_function(\"document.querySelector('#bn-status').textContent.startsWith('Опубликовано.')\")")
+          old="page.locator('#bn-text').evaluate(\"e=>{e.value='Проверка фото';e.dispatchEvent(new Event('input',{bubbles:true}));}\")"
+          assert test.count(old)==1
+          test=test.replace(old,old+"; page.locator('#bn-stickers .bn-sticker-choice').first.evaluate('(e)=>e.click()')")
+          test=test.replace("assert len(rows)==1 and len(uploads)==2","assert len(rows)==1 and len(uploads)==2 and len(rows[0]['payload']['stickers'])==1")
+          test=test.replace("assert not errors,errors","assert page.locator('#bn-world .bn-sticker').count()==1; assert not errors,errors")
+          subprocess.run([sys.executable,'-c',test],check=True,timeout=180)
+      - name: Publish verified source changes to main
+        run: |
+          set -euo pipefail
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- board.js index.html maintenance/board-photo-status.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'feat: publish photo paper replacement with live preview and shared storage'
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Request site publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST repos/Solusol/Limb/pages/builds
