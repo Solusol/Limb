@@ -15,104 +15,47 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install pillow playwright && python -m playwright install --with-deps chromium
-      - name: Apply artwork, portrait geometry and framed PNG export
+      - run: python -m pip install pillow playwright pyyaml && python -m playwright install --with-deps chromium
+      - name: Apply original artwork and rerun browser checks without workflow changes
         shell: python
         run: |
-          import json,pathlib,re,subprocess
-          from PIL import Image,ImageChops,ImageDraw
-          folder=pathlib.Path('assets/sozdai-sebya/new');excluded={'Group 69.png','Frame 8.png'}
-          for name in excluded:assert (folder/name).is_file(),name
-          im=Image.open(folder/'Group 69.png').convert('RGBA');w,h=im.size
-          rgb=im.convert('RGB');color=rgb.getpixel((w//2,h//2));diff=ImageChops.difference(rgb,Image.new('RGB',im.size,color));channels=diff.split()
-          distance=ImageChops.lighter(ImageChops.lighter(channels[0],channels[1]),channels[2])
-          mask=distance.point(lambda p:255 if p<=20 else 0);ImageDraw.floodfill(mask,(w//2,h//2),128)
-          box=mask.point(lambda p:255 if p==128 else 0).getbbox();assert box,'No central background detected'
-          l,t,r,b=box;assert r-l>w*.5 and b-t>h*.5 and l>0 and t>0 and r<w and b<h,box
-          pad=max(1,round(min(w,h)*.015));l+=pad;t+=pad;r-=pad;b-=pad
-          L,T,A,B=l/w,t/h,(r-l)/w,(b-t)/h;H=1000*(b-t)/(r-l)
-          p=pathlib.Path('custom-moodboard.js');s=p.read_text(encoding='utf-8')
-          def replace(old,new):
-              global s
-              assert s.count(old)==1,old
-              s=s.replace(old,new,1)
-          if "make('div', 'cm-mat')" not in s:
-              anchor="  const base = new URL('.', document.currentScript.src);"
-              replace(anchor,anchor+f'\n  const H = {H!r};')
-              s=re.sub(r'\b700\b','H',s)
-              s=s.replace('item.y / 7','item.y / H * 100').replace('item.h / 7','item.h / H * 100')
-              anchor="    stage.setAttribute('aria-label', 'Мудборд персонажа');"
-              replace(anchor,anchor+"\n    const mat = make('div', 'cm-mat'); mat.append(stage);\n    const matImage = new Image(); matImage.src = new URL('assets/sozdai-sebya/new/Group%2069.png', base).href;\n    const outerFrame = new Image(); outerFrame.className = 'cm-frame-art'; outerFrame.alt = ''; outerFrame.draggable = false;\n    outerFrame.src = window.LIMB?.frames?.character || new URL('assets/frames/character-sheet.webp', base).href; mat.append(outerFrame);\n    const frameReady = Promise.all([matImage.decode(), outerFrame.decode()]); frameReady.catch(() => {});")
-              replace("const download = button('Скачать PNG', tools, () => {","const download = button('Скачать PNG', tools, async () => {")
-              old="        const output = document.createElement('canvas'); output.width = 2000; output.height = 1400;\n        const ctx = output.getContext('2d');\n        items.forEach(item => ctx.drawImage(item.img, item.x*2, item.y*2, item.w*2, item.h*2));"
-              new=f"        await frameReady;\n        const output = document.createElement('canvas'); output.width = 2000; output.height = {round(2000*h/w)};\n        const ctx = output.getContext('2d');\n        ctx.drawImage(matImage, 0, 0, output.width, output.height);\n        const area = {{x:{L!r}*output.width, y:{T!r}*output.height, w:{A!r}*output.width, h:{B!r}*output.height}};\n        ctx.save(); ctx.beginPath(); ctx.rect(area.x, area.y, area.w, area.h); ctx.clip();\n        items.forEach(item => ctx.drawImage(item.img, area.x+item.x/1000*area.w, area.y+item.y/H*area.h, item.w/1000*area.w, item.h/H*area.h));\n        ctx.restore(); ctx.drawImage(outerFrame, 0, 0, output.width, output.height);"
-              replace(old,new)
-              replace('root.append(title, tools, edit, status, stage, input);','root.append(title, tools, edit, status, mat, input);')
-              p.write_text(s,encoding='utf-8')
-          css=pathlib.Path('custom-moodboard.css');text=css.read_text(encoding='utf-8');marker='/* cm-framed-v1 */'
-          if marker not in text:
-              text+='\n'+marker+f'\n#cc-moodboard .cm-mat {{position:relative;isolation:isolate;width:100%;aspect-ratio:{w}/{h};background:url("./assets/sozdai-sebya/new/Group%2069.png") center/100% 100% no-repeat;}}\n#cc-moodboard .cm-mat > .cm-stage {{position:absolute;left:{L*100}%;top:{T*100}%;right:{(1-L-A)*100}%;bottom:{(1-T-B)*100}%;width:auto;height:auto;aspect-ratio:auto;background:transparent;border:0;padding:0;z-index:1;}}\n#cc-moodboard .cm-frame-art {{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;z-index:2;}}\n'
-              text+='#cc-moodboard .cm-tools > button, #cm-picker > button {background:transparent url("./assets/sozdai-sebya/new/Frame%208.png") center/100% 100% no-repeat;border:0;border-radius:0;padding:14px 24px;min-height:48px;}\n#cc-moodboard .cm-tools > button:hover:not(:disabled), #cm-picker > button:hover {filter:brightness(.85); }\n#cc-moodboard .cm-tools > button:active:not(:disabled), #cm-picker > button:active {filter:brightness(.65); }\n'
-              css.write_text(text,encoding='utf-8')
-          catalog=sorted(p.as_posix() for p in folder.rglob('*') if p.is_file() and p.suffix.lower() in {'.png','.jpg','.jpeg','.webp'} and p.name not in excluded)
-          pathlib.Path('custom-moodboard-items.json').write_text(json.dumps(catalog,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-          workflow=pathlib.Path('.github/workflows/custom-moodboard.yml');s=workflow.read_text(encoding='utf-8')
-          anchor="p.suffix.lower() in {'.png','.jpg','.jpeg','.webp'}"
-          if "p.name not in {'Frame 8.png','Group 69.png'}" not in s:
-              assert s.count(anchor)==1;s=s.replace(anchor,anchor+" and p.name not in {'Frame 8.png','Group 69.png'}",1)
-          for name in ['custom-moodboard.js','custom-moodboard.css']:s=s.replace(name+'?v=1',name+'?v=framed-v1')
-          workflow.write_text(s,encoding='utf-8')
-          p=pathlib.Path('index.html');s=p.read_text(encoding='utf-8')
-          for name in ['custom-moodboard.js','custom-moodboard.css']:
-              assert name+'?v=' in s;s=s.replace(name+'?v=1',name+'?v=framed-v1')
-          p.write_text(s,encoding='utf-8')
+          import pathlib,subprocess,sys,yaml
+          original='f0f3f0a4d122d45b161d0428113b46aecb1df551:.github/workflows/frame-personal-moodboard.yml'
+          source=yaml.safe_load(subprocess.check_output(['git','show',original],text=True))
+          steps={s.get('name'):s for s in source['jobs']['apply']['steps'] if 'name' in s}
+          code=steps['Apply artwork, portrait geometry and framed PNG export']['run']
+          start=code.index("workflow=pathlib.Path('.github/workflows/custom-moodboard.yml')")
+          end=code.index("p=pathlib.Path('index.html')",start)
+          code=code[:start]+code[end:]
+          assert '.github/workflows/' not in code
+          subprocess.run([sys.executable,'-c',code],check=True)
+          path=pathlib.Path('custom-moodboard.js');text=path.read_text(encoding='utf-8')
+          guard="        if (typeof file === 'string' && ['Group 69.png','Frame 8.png'].includes(file.split('/').pop())) return;"
+          if guard not in text:
+              anchor='      files.forEach((file, index) => {'
+              assert text.count(anchor)==1
+              text=text.replace(anchor,anchor+'\n'+guard,1)
+              path.write_text(text,encoding='utf-8')
           subprocess.run(['node','--check','custom-moodboard.js'],check=True)
-      - name: Verify original artwork, geometry and PNG
-        shell: python
-        run: |
-          import functools,http.server,io,json,pathlib,tempfile,threading
-          from PIL import Image
-          from playwright.sync_api import sync_playwright
-          def route(r):
-              u=r.request.url
-              if r.request.method not in ['GET','HEAD','OPTIONS']:r.abort();return
-              if u.startswith('http://127.0.0.1:8094/'):r.continue_();return
-              if '/rest/v1/limb_board_notes' in u:r.fulfill(status=200,content_type='application/json',body='[]',headers={'Access-Control-Allow-Origin':'*'});return
-              r.abort()
-          server=http.server.ThreadingHTTPServer(('127.0.0.1',8094),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(pathlib.Path.cwd())))
-          threading.Thread(target=server.serve_forever,daemon=True).start()
-          payload=io.BytesIO();Image.new('RGBA',(64,48),(50,100,150,180)).save(payload,format='PNG')
-          w,h=Image.open('assets/sozdai-sebya/new/Group 69.png').size
-          with sync_playwright() as pw:
-              browser=pw.chromium.launch();page=browser.new_page(viewport={'width':1440,'height':1000},accept_downloads=True);page.route('**/*',route)
-              page.goto('http://127.0.0.1:8094/#custom-character',wait_until='load')
-              page.wait_for_selector('#cc-view-pager');page.locator('#cc-view-pager [data-custom-view="mood"]').click()
-              page.wait_for_selector('#cc-moodboard .cm-mat')
-              assert page.locator('.cm-frame-art').evaluate('(e)=>e.complete&&e.naturalWidth>0')
-              background=page.locator('#cc-moodboard [data-action="upload"]').evaluate('(e)=>getComputedStyle(e).backgroundImage');assert 'Frame' in background and '8.png' in background
-              box=page.locator('#cc-moodboard .cm-mat').bounding_box();assert abs(box['width']/box['height']-w/h)<.01
-              page.locator('#cc-moodboard input[type="file"]').set_input_files({'name':'test.png','mimeType':'image/png','buffer':payload.getvalue()})
-              page.wait_for_selector('#cc-moodboard .cm-item');item=page.locator('#cc-moodboard .cm-item');item.scroll_into_view_if_needed();box=item.bounding_box();assert abs(box['width']/box['height']-64/48)<.02
-              page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);page.mouse.down();page.mouse.move(box['x']+box['width']/2+30,box['y']+box['height']/2+30,steps=6);page.mouse.up();after=item.bounding_box();assert abs(after['x']-box['x']-30)<3 and abs(after['y']-box['y']-30)<3
-              with page.expect_download() as info:page.locator('#cc-moodboard [data-action="download"]').click()
-              with tempfile.TemporaryDirectory() as temp:
-                  target=pathlib.Path(temp)/'mood.png';info.value.save_as(target);result=Image.open(target);assert result.size==(2000,round(2000*h/w));assert result.convert('RGBA').getpixel((500,result.height//4))[3]>0
-              page.locator('#cc-view-pager [data-custom-view="profile"]').click();assert page.locator('#custom-character .cc-canvas').is_visible()
-              browser.close()
-          server.shutdown()
-          catalog=json.loads(pathlib.Path('custom-moodboard-items.json').read_text(encoding='utf-8'));assert all(pathlib.Path(p).name not in {'Group 69.png','Frame 8.png'} for p in catalog)
-          pathlib.Path('maintenance').mkdir(exist_ok=True)
-          pathlib.Path('maintenance/custom-moodboard-frame-status.json').write_text(json.dumps({'status':'browser_checks_passed','live_site_checked':False,'asset_count':len(catalog),'checks':['original mat and common character frame','original red button artwork','native portrait ratio','image proportions retained','drag follows pointer on both axes','PNG includes background and frame','profile dots preserved','decoration excluded from item catalog'],'production_writes_during_tests':0},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-      - name: Commit verified artwork integration
+          subprocess.run([sys.executable,'-c',steps['Verify original artwork, geometry and PNG']['run']],check=True)
+          allowed={'custom-moodboard.js','custom-moodboard.css','custom-moodboard-items.json','index.html','maintenance/custom-moodboard-frame-status.json'}
+          changed=set(subprocess.check_output(['git','diff','--name-only'],text=True).splitlines())
+          assert changed<=allowed,changed-allowed
+      - name: Commit only verified website files
         run: |
           set -euo pipefail
           git diff --check
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- custom-moodboard.js custom-moodboard.css custom-moodboard-items.json index.html .github/workflows/custom-moodboard.yml maintenance/custom-moodboard-frame-status.json
+          git add -- custom-moodboard.js custom-moodboard.css custom-moodboard-items.json index.html maintenance/custom-moodboard-frame-status.json
+          if git diff --cached --name-only | grep -q '^.github/'; then
+            echo 'Refusing to publish workflow changes'
+            exit 1
+          fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'fix: match personal moodboard and buttons to original artwork'
           git pull --rebase origin main
