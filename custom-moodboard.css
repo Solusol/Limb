@@ -1,0 +1,20 @@
+#cc-moodboard { max-width:1100px; margin:60px auto; padding:0 12px; scroll-margin-top:100px; color:#eee7d5; }
+#cc-moodboard .cm-tools { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; }
+#cc-moodboard button, #cm-picker button { font:inherit; font-size:clamp(16px,1.5vw,24px); color:#eee7d5; background:rgba(118,54,38,.85); border:1px solid #eee7d580; border-radius:3px; padding:8px 16px; cursor:pointer; }
+#cc-moodboard button:disabled { opacity:.4; cursor:default; }
+#cc-moodboard button:focus-visible, #cm-picker button:focus-visible, #cc-moodboard .cm-item:focus-visible { outline:2px solid #eee7d5; outline-offset:3px; }
+#cc-moodboard .cm-stage { position:relative; isolation:isolate; width:100%; aspect-ratio:10/7; overflow:hidden; background:#763626; border:1px solid #eee7d550; }
+#cc-moodboard .cm-item { position:absolute; box-sizing:border-box; touch-action:none; user-select:none; cursor:move; outline:1px solid transparent; }
+#cc-moodboard .cm-item > img { display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+#cc-moodboard .cm-item.cm-selected { outline:2px dashed #eee7d5; }
+#cc-moodboard .cm-resize { display:none; position:absolute; right:0; bottom:0; width:22px; height:22px; background:#eee7d5; border:2px solid #763626; box-sizing:border-box; cursor:nwse-resize; touch-action:none; }
+#cc-moodboard .cm-selected .cm-resize { display:block; }
+#cc-moodboard .cm-status { margin:8px 0; font-size:18px; }
+#cc-moodboard .cm-status:empty { display:none; }
+#cc-moodboard input[hidden] { display:none !important; }
+#cm-picker { box-sizing:border-box; width:min(940px,94vw); max-width:94vw; max-height:85vh; overflow:auto; background:#24231f; color:#eee7d5; border:1px solid #eee7d5; padding:20px; }
+#cm-picker::backdrop { background:#000b; }
+#cm-picker .cm-choices { display:grid; grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:12px; margin-top:20px; }
+#cm-picker .cm-choices button { padding:5px; background:#0003; }
+#cm-picker .cm-choices img { display:block; width:100%; height:110px; object-fit:contain; }
+#cc-card .cm-card-link { display:inline-block; margin-top:16px; color:#eee7d5; font:inherit; font-size:24px; }
