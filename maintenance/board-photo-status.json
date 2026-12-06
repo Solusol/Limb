@@ -1,0 +1,12 @@
+{
+  "status": "browser_checks_passed",
+  "mocked_backend": true,
+  "live_site_checked": false,
+  "checks": [
+    "photo upload and minimum width",
+    "switch back to paper and minimum width",
+    "photo publication payload",
+    "photo and text after reload"
+  ],
+  "production_writes_during_tests": 0
+}

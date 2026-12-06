@@ -903,7 +903,7 @@
       id: crypto.randomUUID(),
       x: 400,
       y: 80,
-      width: 420,
+      width: 120,
       payload: {
         kind: "note",
         paperId: first.id,
@@ -917,6 +917,103 @@
       }
     };
   }
+
+  /* LIMB_BOARD_PHOTO_V1 */
+  /* PHOTO_SITE_V2 */
+  let photoBusy = false, photoVersion = 0;
+  const photoTools = node("div", "bn-photo-tools");
+  const photoButton = node("button", "bn-art-button", "Загрузить фото");
+  photoButton.id = "bn-photo-upload"; photoButton.type = "button";
+  photoButton.setAttribute("aria-label", "Загрузить фото вместо бумаги");
+  photoButton.classList.add("bn-has-hover");
+  const cc = window.LIMB_CUSTOM_CHARACTER || {};
+  const ccBase = (cc.base || "assets/sozdai-sebya/").replace(/\/?$/, "/");
+  const photoNormal = new Image(), photoHover = new Image();
+  photoNormal.src = ccBase + (cc.assets?.upload || "zagruzit-foto.webp");
+  photoHover.src = ccBase + (cc.assets?.uploadHover || "zagruzit-foto-hover.webp");
+  photoNormal.className = "bn-button-normal"; photoHover.className = "bn-button-hover";
+  photoNormal.alt = "Загрузить фото"; photoHover.alt = "";
+  photoButton.replaceChildren(photoNormal, photoHover);
+  const photoInput = node("input");
+  photoInput.id = "bn-photo-file"; photoInput.type = "file";
+  photoInput.accept = "image/jpeg,image/png,image/webp"; photoInput.hidden = true;
+  const photoHelp = node("small", "", "Фото заменяет бумагу. Изображение загрузится в публичное хранилище; на доске записка появится после публикации.");
+  photoTools.append(photoButton, photoInput, photoHelp);
+  $("bn-paper-heading").after(photoTools);
+  const photoStyle = node("style");
+  photoStyle.textContent = `#bulletin-board .bn-photo-tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px}#bulletin-board #bn-photo-upload{width:200px;max-width:100%;flex-shrink:0}#bulletin-board .bn-photo-tools small{max-width:450px;font:inherit;font-size:16px;line-height:1.35}#bulletin-board .bn-photo-tools input[hidden]{display:none!important}`;
+  document.head.append(photoStyle);
+  function photoSizeReset() {
+    if (!state.draft) return;
+    const width = $("bn-width"); width.value = width.min;
+    width.dispatchEvent(new Event("input", {bubbles:true}));
+    width.dispatchEvent(new Event("change", {bubbles:true}));
+  }
+  $("bn-papers").addEventListener("click", event => {
+    const choice = event.target.closest(".bn-paper-choice");
+    if (!choice || choice.disabled || !state.draft) return;
+    photoVersion++;
+    queueMicrotask(photoSizeReset);
+  }, true);
+  $("bn-new").addEventListener("click", () => {photoVersion++;}, true);
+  page.addEventListener("click", event => {
+    if (photoBusy && event.target.closest("#bn-place,#bn-publish")) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      status("Дождись загрузки фото.");
+    }
+  }, true);
+  photoButton.addEventListener("click", () => {
+    if (state.draft && !photoBusy) {photoInput.value="";photoInput.click();}
+  });
+  photoInput.addEventListener("change", async () => {
+    const file = photoInput.files?.[0];
+    if (!file || !state.draft || photoBusy) return;
+    const ticket = ++photoVersion, draftId = state.draft.id;
+    let objectUrl = "", uploaded = "";
+    const current = () => ticket === photoVersion && state.draft?.id === draftId;
+    photoBusy = true; photoButton.disabled = true;
+    try {
+      if (!["image/jpeg","image/png","image/webp"].includes(file.type)) throw Error("Выбери JPEG, PNG или WebP.");
+      if (file.size > 20*1024*1024) throw Error("Исходное фото должно быть не больше 20 МБ.");
+      status("Подготавливаю фото…");
+      const image = new Image(); objectUrl = URL.createObjectURL(file);
+      image.src = objectUrl; await image.decode();
+      if (!image.naturalWidth || image.naturalWidth*image.naturalHeight > 40000000) throw Error("Слишком большое разрешение фото (предел — 40 мегапикселей).");
+      const ratio = clamp(image.naturalHeight/image.naturalWidth,0.45,1.8);
+      const scale = Math.min(1,1600/image.naturalWidth,1600/image.naturalHeight);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1,Math.round(image.naturalWidth*scale));
+      canvas.height = Math.max(1,Math.round(image.naturalHeight*scale));
+      canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/webp",0.88));
+      if (!blob || blob.size > 5242880) throw Error("Не удалось подготовить фото размером до 5 МБ.");
+      if (!current()) return;
+      await signIn();
+      if (!current()) return;
+      const ext = {"image/webp":"webp","image/png":"png","image/jpeg":"jpg"}[blob.type];
+      if (!ext) throw Error("Браузер не поддерживает сохранение этого изображения.");
+      const key = state.session.userId+"/"+crypto.randomUUID()+"."+ext;
+      status("Загружаю фото…");
+      await fetchJSON(apiRoot()+"/storage/v1/object/limb-board-photos/"+key,{method:"POST",headers:{apikey:C.publicKey,Authorization:"Bearer "+state.session.token,"Content-Type":blob.type,"x-upsert":"false"},body:blob});
+      uploaded = key;
+      if (!current()) {
+        await fetchJSON(apiRoot()+"/storage/v1/object/limb-board-photos",{method:"DELETE",headers:{apikey:C.publicKey,Authorization:"Bearer "+state.session.token,"Content-Type":"application/json"},body:JSON.stringify({prefixes:[key]})});
+        return;
+      }
+      endHistoryGroup(); remember();
+      state.draft.payload.photo = apiRoot()+"/storage/v1/object/public/limb-board-photos/"+key;
+      state.draft.payload.ratio = ratio;
+      state.draft.payload.stickers.forEach(sticker => boundSticker(sticker,ratio));
+      state.draft.width = 120; bounded(state.draft); renderPreview(); endHistoryGroup();
+      $("bn-papers").querySelectorAll(".bn-paper-choice").forEach(button => button.setAttribute("aria-pressed","false"));
+      status("Фото заменило бумагу. Текст и стикеры можно добавить поверх.");
+    } catch (error) {if (current()) status("Фото не загружено: "+error.message);}
+    finally {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      photoBusy=false;photoButton.disabled=false;photoInput.value="";syncToolbar();
+    }
+  });
+  /* END_LIMB_BOARD_PHOTO_V1 */
 
   function mine(row) {
     return Boolean(state.session && row.owner_id === state.session.userId);
@@ -948,9 +1045,16 @@
     if (p.kind === "note") {
       const paper = paperMap.get(p.paperId);
 
-      if (paper) {
-        const bg = picture(paper.file);
-        bg.className = "bn-paper";
+      if (p.photo || paper) {
+        const bg = p.photo ? new Image() : picture(paper.file);
+        if (p.photo) {
+const prefix = apiRoot() + "/storage/v1/object/public/limb-board-photos/";
+if (typeof p.photo === "string" && p.photo.startsWith(prefix)) bg.src = p.photo;
+bg.alt = "Фото записки";
+bg.draggable = false;
+bg.style.objectFit = "contain";
+        }
+        bg.className = "bn-paper" + (p.photo ? " bn-photo" : "");
         note.append(bg);
       }
 
@@ -1334,7 +1438,7 @@
     $("bn-papers").querySelectorAll("button").forEach(button => {
       button.setAttribute(
         "aria-pressed",
-        String(button.dataset.paper === draft.payload.paperId)
+        String(!draft.payload.photo && button.dataset.paper === draft.payload.paperId)
       );
     });
 
@@ -1400,7 +1504,7 @@
   function choosePaper(paper, withHistory = true) {
     const draft = state.draft;
     if (!draft || !paper) return;
-    if (withHistory && draft.payload.paperId === paper.id) return;
+    if (withHistory && !draft.payload.photo && draft.payload.paperId === paper.id) { draft.width = 120; renderPreview(); return; }
 
     if (withHistory) {
       endHistoryGroup();
@@ -1408,6 +1512,8 @@
       endHistoryGroup();
     }
 
+    delete draft.payload.photo;
+    draft.width = 120;
     draft.payload.kind = "note";
     draft.payload.paperId = paper.id;
     draft.payload.ratio = paperRatios.get(paper.id) ||
@@ -1424,7 +1530,7 @@
       const ratio = clamp(img.naturalHeight / img.naturalWidth, 0.45, 1.8);
       paperRatios.set(paper.id, ratio);
 
-      if (state.draft !== draft || draft.payload.paperId !== paper.id) return;
+      if (state.draft !== draft || draft.payload.paperId !== paper.id || draft.payload.photo) return;
 
       draft.payload.ratio = ratio;
       draft.payload.stickers.forEach(s => boundSticker(s, ratio));
