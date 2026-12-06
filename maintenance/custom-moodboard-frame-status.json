@@ -1,7 +1,7 @@
 {
   "status": "browser_checks_passed",
   "live_site_checked": false,
-  "asset_count": 394,
+  "asset_count": 393,
   "checks": [
     "original mat and common character frame",
     "original red button artwork",
@@ -10,7 +10,29 @@
     "drag follows pointer on both axes",
     "PNG includes background and frame",
     "profile dots preserved",
-    "decoration excluded from item catalog"
+    "decoration excluded from item catalog",
+    "clear button moved after delete",
+    "failed catalog images removed on error",
+    "known broken tile excluded",
+    "status retained for assistive technology without visible line",
+    "frame alpha bounds aligned to mat in CSS and PNG"
   ],
-  "production_writes_during_tests": 0
+  "production_writes_during_tests": 0,
+  "revision": "contour-aligned-v2",
+  "original_frame_visible_bbox": [
+    4,
+    3,
+    1323,
+    1693
+  ],
+  "mat_visible_bbox": [
+    0,
+    0,
+    2000,
+    2560
+  ],
+  "aligned_frame_size": [
+    1319,
+    1690
+  ]
 }

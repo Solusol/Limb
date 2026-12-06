@@ -27,7 +27,7 @@
     const mat = make('div', 'cm-mat'); mat.append(stage);
     const matImage = new Image(); matImage.src = new URL('assets/sozdai-sebya/new/Group%2069.png', base).href;
     const outerFrame = new Image(); outerFrame.className = 'cm-frame-art'; outerFrame.alt = ''; outerFrame.draggable = false;
-    outerFrame.src = window.LIMB?.frames?.character || new URL('assets/frames/character-sheet.webp', base).href; mat.append(outerFrame);
+    outerFrame.src = new URL('assets/frames/custom-moodboard-aligned.png?v=2', base).href; mat.append(outerFrame);
     const frameReady = Promise.all([matImage.decode(), outerFrame.decode()]); frameReady.catch(() => {});
     const input = make('input'); input.type = 'file'; input.multiple = true;
     input.accept = 'image/jpeg,image/png,image/webp'; input.hidden = true;
@@ -124,11 +124,12 @@
       if (!Array.isArray(files)) throw Error('Неверный каталог');
       const fragment = document.createDocumentFragment();
       files.forEach((file, index) => {
+        if (typeof file === 'string' && ["Group 69.png", "Frame 8.png", "#bag #men #fashion-Photoroom 1 1.png"].includes(file.split('/').pop())) return;
         if (typeof file === 'string' && ['Group 69.png','Frame 8.png'].includes(file.split('/').pop())) return;
         if (typeof file !== 'string' || !file.startsWith('assets/sozdai-sebya/new/') || file.split('/').includes('..') || !/\.(png|jpe?g|webp)$/i.test(file)) return;
         const src = new URL(file.split('/').map(encodeURIComponent).join('/'), base).href;
         const b = make('button'); b.type = 'button'; b.setAttribute('aria-label', 'Добавить предмет '+(index+1));
-        const img = new Image(); img.alt = 'Предмет '+(index+1); img.loading = 'lazy'; img.decoding = 'async'; img.src = src;
+        const img = new Image(); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.addEventListener('error', () => b.remove(), {once:true}); img.src = src;
         b.append(img); b.addEventListener('click', () => { picker.close(); void add(src); }); fragment.append(b);
       });
       choices.replaceChildren(fragment);
@@ -155,7 +156,7 @@
     controls.push(button('На передний план', edit, () => { if (!selected) return; items = items.filter(x => x !== selected).concat(selected); paint(); }, 'front'));
     controls.push(button('На задний план', edit, () => { if (!selected) return; items = [selected, ...items.filter(x => x !== selected)]; paint(); }, 'back'));
     controls.push(button('Удалить', edit, remove, 'delete'));
-    const clear = button('Очистить мудборд', tools, () => {
+    const clear = button('Очистить мудборд', edit, () => {
       if (!window.confirm('Очистить только мудборд? Анкета и портрет останутся.')) return;
       epoch++; items.forEach(item => { item.el.remove(); if (item.owned) URL.revokeObjectURL(item.src); });
       items = []; selected = null; drag = null; status.textContent = ''; paint();
@@ -170,7 +171,7 @@
         const area = {x:0.0755*output.width, y:0.05859375*output.height, w:0.8495*output.width, h:0.88359375*output.height};
         ctx.save(); ctx.beginPath(); ctx.rect(area.x, area.y, area.w, area.h); ctx.clip();
         items.forEach(item => ctx.drawImage(item.img, area.x+item.x/1000*area.w, area.y+item.y/H*area.h, item.w/1000*area.w, item.h/H*area.h));
-        ctx.restore(); ctx.drawImage(outerFrame, 0, 0, output.width, output.height);
+        ctx.restore(); ctx.drawImage(outerFrame, 0.0*output.width, 0.0*output.height, 1.0*output.width, 1.0*output.height);
         output.toBlob(blob => {
           if (!blob) { status.textContent = 'Не удалось сохранить изображение.'; return; }
           const url = URL.createObjectURL(blob), link = make('a');

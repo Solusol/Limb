@@ -26,3 +26,7 @@
 #cc-moodboard .cm-tools > button, #cm-picker > button {background:transparent url("./assets/sozdai-sebya/new/Frame%208.png") center/100% 100% no-repeat;border:0;border-radius:0;padding:14px 24px;min-height:48px;}
 #cc-moodboard .cm-tools > button:hover:not(:disabled), #cm-picker > button:hover {filter:brightness(.85); }
 #cc-moodboard .cm-tools > button:active:not(:disabled), #cm-picker > button:active {filter:brightness(.65); }
+
+/* cm-contour-aligned-v2 */
+#cc-moodboard .cm-frame-art {left:0.0%;top:0.0%;right:auto;bottom:auto;width:100.0%;height:100.0%;}
+#cc-moodboard .cm-status {position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;border:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;}
