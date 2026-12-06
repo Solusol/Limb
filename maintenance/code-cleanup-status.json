@@ -679,5 +679,361 @@
         ]
       }
     }
+  },
+  "home_render_control": {
+    "status": "complete",
+    "source_commit": "1107741a1e435e7501594534316e0ac6156872c5",
+    "candidate_changed_files": [
+      "custom-character-gallery-fix.js",
+      "custom-character-panel-fix.js",
+      "custom-character-photo-fix.js",
+      "custom-character-profile-fix.js",
+      "custom-character.css",
+      "custom-character.js",
+      "index.html"
+    ],
+    "cover_files": {
+      "Oblozhka_1.webp": {
+        "size": [
+          2005,
+          2564
+        ],
+        "animated": false,
+        "frames": 1
+      },
+      "Oblozhka_2.webp": {
+        "size": [
+          2000,
+          2560
+        ],
+        "animated": false,
+        "frames": 1
+      },
+      "Oblozhka_3.webp": {
+        "size": [
+          2000,
+          2560
+        ],
+        "animated": false,
+        "frames": 1
+      }
+    },
+    "comparisons": {
+      "original-0-first vs original-0-repeat": {
+        "same_size": true,
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "difference_bbox": null,
+        "same_geometry": true
+      },
+      "original-1-first vs original-1-repeat": {
+        "same_size": true,
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "difference_bbox": null,
+        "same_geometry": true
+      },
+      "original-2-first vs original-2-repeat": {
+        "same_size": true,
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "difference_bbox": null,
+        "same_geometry": true
+      },
+      "original-0-first vs original-1-first": {
+        "same_size": true,
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "difference_bbox": null,
+        "same_geometry": true
+      },
+      "original-0-repeat vs original-1-repeat": {
+        "same_size": true,
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "difference_bbox": null,
+        "same_geometry": true
+      },
+      "candidate-0-first vs candidate-0-repeat": {
+        "same_size": true,
+        "changed_pixels": 14134,
+        "changed_percent": 0.365424,
+        "difference_bbox": [
+          203,
+          1987,
+          1237,
+          2379
+        ],
+        "same_geometry": true
+      },
+      "candidate-1-first vs candidate-1-repeat": {
+        "same_size": true,
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "difference_bbox": null,
+        "same_geometry": true
+      },
+      "candidate-2-first vs candidate-2-repeat": {
+        "same_size": true,
+        "changed_pixels": 14134,
+        "changed_percent": 0.365424,
+        "difference_bbox": [
+          203,
+          1987,
+          1237,
+          2379
+        ],
+        "same_geometry": true
+      },
+      "candidate-0-first vs candidate-1-first": {
+        "same_size": true,
+        "changed_pixels": 14134,
+        "changed_percent": 0.365424,
+        "difference_bbox": [
+          203,
+          1987,
+          1237,
+          2379
+        ],
+        "same_geometry": true
+      },
+      "candidate-0-repeat vs candidate-1-repeat": {
+        "same_size": true,
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "difference_bbox": null,
+        "same_geometry": true
+      },
+      "original-0-first vs candidate-0-first": {
+        "same_size": true,
+        "changed_pixels": 14134,
+        "changed_percent": 0.365424,
+        "difference_bbox": [
+          203,
+          1987,
+          1237,
+          2379
+        ],
+        "same_geometry": true
+      },
+      "original-0-repeat vs candidate-0-repeat": {
+        "same_size": true,
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "difference_bbox": null,
+        "same_geometry": true
+      },
+      "original-1-first vs candidate-1-first": {
+        "same_size": true,
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "difference_bbox": null,
+        "same_geometry": true
+      },
+      "original-1-repeat vs candidate-1-repeat": {
+        "same_size": true,
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "difference_bbox": null,
+        "same_geometry": true
+      },
+      "original-2-first vs candidate-2-first": {
+        "same_size": true,
+        "changed_pixels": 14134,
+        "changed_percent": 0.365424,
+        "difference_bbox": [
+          203,
+          1987,
+          1237,
+          2379
+        ],
+        "same_geometry": true
+      },
+      "original-2-repeat vs candidate-2-repeat": {
+        "same_size": true,
+        "changed_pixels": 0,
+        "changed_percent": 0.0,
+        "difference_bbox": null,
+        "same_geometry": true
+      }
+    },
+    "old_difference_overlaps": [
+      {
+        "tag": "ARTICLE",
+        "class": "",
+        "text": "",
+        "source": null,
+        "rect": [
+          559.0625,
+          1975.34375,
+          321.875,
+          559.78125
+        ],
+        "transform": "none",
+        "filter": "none",
+        "opacity": "1",
+        "font": "23.12px / 39.304px \"Beer Money\", cursive",
+        "complete": null,
+        "naturalWidth": null,
+        "naturalHeight": null
+      },
+      {
+        "tag": "A",
+        "class": "section-picture",
+        "text": "",
+        "source": null,
+        "rect": [
+          559.0625,
+          1975.34375,
+          321.875,
+          416.28125
+        ],
+        "transform": "none",
+        "filter": "none",
+        "opacity": "1",
+        "font": "23.12px / 39.304px \"Beer Money\", cursive",
+        "complete": null,
+        "naturalWidth": null,
+        "naturalHeight": null
+      },
+      {
+        "tag": "IMG",
+        "class": "",
+        "text": "",
+        "source": "/assets/covers/Oblozhka_2.webp",
+        "rect": [
+          578.375,
+          1994.65625,
+          283.25,
+          377.65625
+        ],
+        "transform": "none",
+        "filter": "none",
+        "opacity": "1",
+        "font": "23.12px / 39.304px \"Beer Money\", cursive",
+        "complete": true,
+        "naturalWidth": 2000,
+        "naturalHeight": 2560
+      },
+      {
+        "tag": "ARTICLE",
+        "class": "",
+        "text": "",
+        "source": null,
+        "rect": [
+          924.125,
+          1975.34375,
+          321.875,
+          559.78125
+        ],
+        "transform": "none",
+        "filter": "none",
+        "opacity": "1",
+        "font": "23.12px / 39.304px \"Beer Money\", cursive",
+        "complete": null,
+        "naturalWidth": null,
+        "naturalHeight": null
+      },
+      {
+        "tag": "A",
+        "class": "section-picture",
+        "text": "",
+        "source": null,
+        "rect": [
+          924.125,
+          1975.34375,
+          321.875,
+          416.28125
+        ],
+        "transform": "none",
+        "filter": "none",
+        "opacity": "1",
+        "font": "23.12px / 39.304px \"Beer Money\", cursive",
+        "complete": null,
+        "naturalWidth": null,
+        "naturalHeight": null
+      },
+      {
+        "tag": "IMG",
+        "class": "",
+        "text": "",
+        "source": "/assets/covers/Oblozhka_3.webp",
+        "rect": [
+          943.4375,
+          1994.65625,
+          283.25,
+          377.65625
+        ],
+        "transform": "none",
+        "filter": "none",
+        "opacity": "1",
+        "font": "23.12px / 39.304px \"Beer Money\", cursive",
+        "complete": true,
+        "naturalWidth": 2000,
+        "naturalHeight": 2560
+      }
+    ],
+    "captures": {
+      "original-0-first": {
+        "errors": [],
+        "font_status": "loaded",
+        "geometry_sha256": "abde1973a4fb33a4e7c9de253a4b09d55dba126f70a4f0967447fe073c8eb29a"
+      },
+      "original-0-repeat": {
+        "errors": [],
+        "font_status": "loaded",
+        "geometry_sha256": "abde1973a4fb33a4e7c9de253a4b09d55dba126f70a4f0967447fe073c8eb29a"
+      },
+      "original-1-first": {
+        "errors": [],
+        "font_status": "loaded",
+        "geometry_sha256": "abde1973a4fb33a4e7c9de253a4b09d55dba126f70a4f0967447fe073c8eb29a"
+      },
+      "original-1-repeat": {
+        "errors": [],
+        "font_status": "loaded",
+        "geometry_sha256": "abde1973a4fb33a4e7c9de253a4b09d55dba126f70a4f0967447fe073c8eb29a"
+      },
+      "original-2-first": {
+        "errors": [],
+        "font_status": "loaded",
+        "geometry_sha256": "abde1973a4fb33a4e7c9de253a4b09d55dba126f70a4f0967447fe073c8eb29a"
+      },
+      "original-2-repeat": {
+        "errors": [],
+        "font_status": "loaded",
+        "geometry_sha256": "abde1973a4fb33a4e7c9de253a4b09d55dba126f70a4f0967447fe073c8eb29a"
+      },
+      "candidate-0-first": {
+        "errors": [],
+        "font_status": "loaded",
+        "geometry_sha256": "abde1973a4fb33a4e7c9de253a4b09d55dba126f70a4f0967447fe073c8eb29a"
+      },
+      "candidate-0-repeat": {
+        "errors": [],
+        "font_status": "loaded",
+        "geometry_sha256": "abde1973a4fb33a4e7c9de253a4b09d55dba126f70a4f0967447fe073c8eb29a"
+      },
+      "candidate-1-first": {
+        "errors": [],
+        "font_status": "loaded",
+        "geometry_sha256": "abde1973a4fb33a4e7c9de253a4b09d55dba126f70a4f0967447fe073c8eb29a"
+      },
+      "candidate-1-repeat": {
+        "errors": [],
+        "font_status": "loaded",
+        "geometry_sha256": "abde1973a4fb33a4e7c9de253a4b09d55dba126f70a4f0967447fe073c8eb29a"
+      },
+      "candidate-2-first": {
+        "errors": [],
+        "font_status": "loaded",
+        "geometry_sha256": "abde1973a4fb33a4e7c9de253a4b09d55dba126f70a4f0967447fe073c8eb29a"
+      },
+      "candidate-2-repeat": {
+        "errors": [],
+        "font_status": "loaded",
+        "geometry_sha256": "abde1973a4fb33a4e7c9de253a4b09d55dba126f70a4f0967447fe073c8eb29a"
+      }
+    }
   }
 }
