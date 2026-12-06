@@ -137,4 +137,5 @@ document.addEventListener("DOMContentLoaded", () => {
     new ResizeObserver(applyInitialSize).observe(preview);
   }
   import("./board-direct.js?v=1").catch(error => console.error("Редактор на бумаге:", error));
+  import("./board-open.js?v=1").catch(error => console.error("Управление доской:", error));
 }, { once: true });
