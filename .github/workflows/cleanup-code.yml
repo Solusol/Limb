@@ -30,10 +30,9 @@ jobs:
           python -m playwright install --with-deps chromium
           npm install --prefix "$RUNNER_TEMP/cleanup-tools" @babel/parser@7 @babel/traverse@7 @babel/generator@7 postcss@8 prettier@3
       - name: Prepare visual regression capture
-        shell: python
+        shell: bash
         run: |
-          import os, pathlib
-          script = r'''
+          cat > "$RUNNER_TEMP/capture-cleanup.py" <<'PY'
           import functools, http.server, json, os, pathlib, sys, threading
           from playwright.sync_api import sync_playwright
           stage = sys.argv[1]
@@ -86,9 +85,8 @@ jobs:
               browser.close()
           server.shutdown()
           (out/f'{stage}.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
-          '''
-          import textwrap
-          pathlib.Path(os.environ['RUNNER_TEMP'],'capture-cleanup.py').write_text(textwrap.dedent(script),encoding='utf-8')
+          PY
+          python -m py_compile "$RUNNER_TEMP/capture-cleanup.py"
       - name: Capture current appearance
         run: python "$RUNNER_TEMP/capture-cleanup.py" before
       - name: Remove obsolete code and consolidate layout styles
