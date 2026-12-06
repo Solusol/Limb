@@ -1,4 +1,4 @@
-name: Layout browser check
+name: Verified character cleanup
 on:
   workflow_dispatch:
   push:
@@ -6,138 +6,263 @@ on:
     paths: ['.github/workflows/layout-browser-check.yml']
 permissions:
   contents: write
+  pages: write
 concurrency:
-  group: layout-browser-check
+  group: character-cleanup
   cancel-in-progress: false
 jobs:
-  diagnose:
+  cleanup:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install browser tools
+      - name: Install isolated check tools
+        id: install
         run: |
           python -m pip install playwright pillow
           python -m playwright install --with-deps chromium
-      - name: Compare layouts without database writes
+          npm install --prefix "$RUNNER_TEMP/character-tools" @babel/parser@7 @babel/traverse@7 @babel/generator@7 prettier@3 postcss@8
+      - name: Compare character cleanup before saving
+        id: verify
         shell: python
+        env:
+          TOOLS: ${{ runner.temp }}/character-tools/node_modules
         run: |
-          import functools, hashlib, http.server, io, json, pathlib, subprocess, tempfile, threading, time, urllib.request
-          from PIL import Image
+          import functools, hashlib, http.server, io, json, os, pathlib, subprocess, sys, threading, traceback
+          from PIL import Image, ImageChops
           from playwright.sync_api import sync_playwright
-          root = pathlib.Path.cwd()
-          out = root / 'maintenance/layout-browser-check'
-          if out.exists():
-              raise SystemExit('Report already exists; refusing to overwrite')
-          out.mkdir(parents=True)
-          shots = pathlib.Path(tempfile.mkdtemp(prefix='limb-shots-'))
-          baseline = pathlib.Path(tempfile.mkdtemp(prefix='limb-base-')) / 'site'
-          ref = '7c6a6723691e87e382443663f5c71a29a8e1da20'
-          subprocess.run(['git', 'worktree', 'add', '--detach', str(baseline), ref], check=True)
-          def serve(directory, port):
-              handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(directory))
-              server = http.server.ThreadingHTTPServer(('127.0.0.1', port), handler)
-              threading.Thread(target=server.serve_forever, daemon=True).start()
-              return server
-          servers = [serve(baseline, 8091), serve(root, 8092)]
-          summary = {'baseline': ref, 'current': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(), 'images': {}, 'cases': [], 'comparisons': [], 'published_files': {}}
-          for name, directory in [('baseline', baseline), ('current', root)]:
-              summary['images'][name] = {}
-              for filename in ['doska-fon.webp', 'doska-fon.png']:
-                  path = directory / 'assets/doska' / filename
-                  if path.exists():
-                      with Image.open(path) as image:
-                          summary['images'][name][filename] = {'width': image.width, 'height': image.height, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
-          for filename in ['index.html', 'board.js', 'board.css', 'styles.css']:
-              item = {'repository_sha256': hashlib.sha256((root / filename).read_bytes()).hexdigest()}
-              try:
-                  url = 'https://solusol.github.io/Limb/' + filename + '?layout-check=' + summary['current']
-                  with urllib.request.urlopen(url, timeout=30) as response:
-                      data = response.read()
-                      item.update({'status': response.status, 'published_sha256': hashlib.sha256(data).hexdigest()})
-                  item['matches_repository'] = item['published_sha256'] == item['repository_sha256']
-              except Exception as error:
-                  item['error'] = str(error)[:300]
-              summary['published_files'][filename] = item
-          measurements = {}
-          with sync_playwright() as p:
-              browser = p.chromium.launch()
-              for name, base in [('baseline', 'http://127.0.0.1:8091/'), ('current', 'http://127.0.0.1:8092/'), ('published', 'https://solusol.github.io/Limb/')]:
-                  for width, height in [(1440, 1000), (390, 844)]:
-                      context = browser.new_context(viewport={'width': width, 'height': height}, reduced_motion='reduce', service_workers='block')
-                      def route_request(route):
-                          request = route.request
-                          if request.method not in ('GET', 'HEAD'):
-                              route.abort()
-                          elif '/rest/v1/limb_board_notes' in request.url:
-                              rows = [{'id': 'layout-test-note', 'owner_id': 'test-only', 'x': 100, 'y': 100, 'width': 280, 'version': 1, 'payload': {'kind': 'note', 'paperId': 'test-only', 'ratio': 1.414, 'text': 'Layout test', 'font': 4.5, 'tx': 0.12, 'ty': 0.12, 'stickers': []}}]
-                              route.fulfill(status=200, content_type='application/json', body=json.dumps(rows), headers={'Access-Control-Allow-Origin': '*'})
-                          elif request.url.startswith(('http://127.0.0.1:8091/', 'http://127.0.0.1:8092/', 'https://solusol.github.io/Limb/')):
-                              route.continue_()
-                          else:
-                              route.abort()
-                      context.route('**/*', route_request)
-                      page = context.new_page()
-                      for fragment in ['home', 'characters', 'board', 'board/edit']:
-                          key = name + '-' + str(width) + '-' + fragment.replace('/', '-')
-                          result = {'source': name, 'viewport': [width, height], 'route': fragment, 'errors': []}
-                          def record_error(error):
-                              result['errors'].append(str(error)[:300])
-                          page.on('pageerror', record_error)
-                          try:
-                              page.goto(base + '?layout-check=' + summary['current'] + '#' + fragment, wait_until='load', timeout=60000)
-                              page.wait_for_timeout(2500)
-                              page.evaluate('document.fonts.ready')
-                              result['layout'] = page.evaluate('''() => {
-                                const selectors = ['.site-header', '#main', '#home', '#characters', '#bulletin-board', '#bulletin-board .bn-cork', '#bn-board-view', '#bn-world', '#bn-world .bn-note', '#bn-editor'];
-                                const result = {viewport: innerWidth, documentWidth: document.documentElement.scrollWidth, documentHeight: document.documentElement.scrollHeight, elements: {}};
-                                for (const selector of selectors) {
-                                  const element = document.querySelector(selector);
-                                  if (!element) continue;
-                                  const rect = element.getBoundingClientRect(), style = getComputedStyle(element);
-                                  result.elements[selector] = {x: rect.x, y: rect.y, width: rect.width, height: rect.height, display: style.display, aspectRatio: style.aspectRatio, backgroundSize: style.backgroundSize};
-                                }
-                                return result;
-                              }''')
-                              page.screenshot(path=str(shots / (key + '.png')), animations='disabled', timeout=30000)
-                              measurements[(name, width, fragment)] = result['layout']
-                              result['ok'] = True
-                          except Exception as error:
-                              result.update({'ok': False, 'error': str(error)[:600]})
-                          finally:
-                              page.remove_listener('pageerror', record_error)
-                          (out / (key + '.json')).write_text(json.dumps(result, indent=2), encoding='utf-8')
-                          summary['cases'].append({'file': key + '.json', 'ok': result['ok'], 'page_errors': len(result['errors'])})
+          temp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          out=temp/'character-cleanup-results'; out.mkdir(exist_ok=True)
+          def failed(t,e,tb):
+              (out/'error.txt').write_text(''.join(traceback.format_exception(t,e,tb)),encoding='utf-8')
+              sys.__excepthook__(t,e,tb)
+          sys.excepthook=failed
+          expected={'custom-character.js':'f59cc70b57eb4b3147657cc0a65468a9297d9581','custom-character.css':'49cfc86dba7a86b59e7877f60d326b868dd92cb7','custom-character-gallery-fix.js':'6176bdf07b1758c0397159cc7e9e48ab7b7d108e','custom-character-profile-fix.js':'f06c1a9a7ea10ad4ae7e4010139695816b43098c','custom-character-panel-fix.js':'c3b0647d7227f7aa8862ff70258a0dee4f237be1','custom-character-photo-fix.js':'46652a97448167e9b63d2ba3d3ab79c48c1fd41a','index.html':'9cff75ffb42090b68eb76e1df76ae6f5205de4b6'}
+          for name,sha in expected.items():
+              b=pathlib.Path(name).read_bytes()
+              assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==sha,'Source changed: '+name
+          server=http.server.ThreadingHTTPServer(('127.0.0.1',8090),http.server.SimpleHTTPRequestHandler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          def fixture(width,height,color):
+              b=io.BytesIO(); Image.new('RGB',(width,height),color).save(b,format='PNG')
+              return {'name':'test.png','mimeType':'image/png','buffer':b.getvalue()}
+          portrait=fixture(480,640,'#446688'); landscape=fixture(640,320,'#886644')
+          def capture(stage):
+              result={}
+              with sync_playwright() as p:
+                  browser=p.chromium.launch()
+                  for w,h in [(1440,1000),(390,844),(844,390)]:
+                      context=browser.new_context(viewport={'width':w,'height':h},screen={'width':w,'height':h},is_mobile=w!=1440,has_touch=w!=1440,reduced_motion='reduce',service_workers='block')
+                      def route(r):
+                          if r.request.method not in ('GET','HEAD'): r.abort()
+                          elif '/rest/v1/limb_board_notes' in r.request.url: r.fulfill(status=200,content_type='application/json',body='[]',headers={'Access-Control-Allow-Origin':'*'})
+                          elif r.request.url.startswith('http://127.0.0.1:8090/'): r.continue_()
+                          else: r.abort()
+                      context.route('**/*',route)
+                      page=context.new_page(); errors=[]
+                      page.on('pageerror',lambda e: errors.append(str(e)))
+                      def settle():
+                          page.add_style_tag(content='*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.type-char{visibility:visible!important}.type-cursor{display:none!important}')
+                          page.evaluate('async () => {document.querySelectorAll("img").forEach(i=>i.loading="eager");await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));}')
+                          page.wait_for_timeout(500)
+                      def shot(name):
+                          settle(); page.evaluate('window.scrollTo(0,0)'); page.wait_for_timeout(100)
+                          key=f'{w}-{name}'
+                          page.screenshot(path=str(out/f'{stage}-{key}.png'),full_page=True,animations='disabled')
+                          result[key]={'errors':sorted(set(errors)),'visible':page.locator('#main > .page:visible').count()}
+                      for fragment in ['home','characters','character/chan/profile','custom-character','board']:
+                          page.goto('http://127.0.0.1:8090/#'+fragment,wait_until='load')
+                          shot(fragment.replace('/','-'))
+                      page.goto('http://127.0.0.1:8090/#characters',wait_until='load'); settle()
+                      page.locator('.cc-gallery-name').fill('Тест Лимба')
+                      assert page.locator('input[name="cc-name"]').input_value()=='Тест Лимба'
+                      page.locator('#custom-character > input[type=file]').nth(0).set_input_files(portrait)
+                      page.wait_for_function('!document.querySelector(".cc-main-photo").hidden')
+                      shot('gallery-filled')
+                      page.locator('#cc-card .cc-card-open').click(); settle()
+                      assert page.locator('#custom-character').is_visible()
+                      row=page.locator('.cc-stat').first
+                      row.locator('.cc-cell').nth(4).click()
+                      assert row.locator('[aria-pressed=true]').count()==5
+                      row.locator('.cc-cell').nth(4).click()
+                      assert row.locator('[aria-pressed=true]').count()==0
+                      row.locator('.cc-cell').nth(2).click()
+                      page.locator('.cc-icon-select').click()
+                      page.locator('.cc-icon-choice').first.click()
+                      assert not page.locator('#cc-icons').evaluate('(e)=>e.open')
+                      assert page.locator('.cc-icon-choice').first.get_attribute('aria-pressed')=='true'
+                      for label,picture in [('wide',landscape),('tall',portrait)]:
+                          page.locator('#custom-character > input[type=file]').nth(1).set_input_files(picture)
+                          page.wait_for_function('(()=>{const i=document.querySelector(".cc-secondary-photo");return !i.hidden && i.complete && i.naturalWidth>0;})()')
+                          settle(); holder=page.locator('.cc-secondary'); holder.focus()
+                          a=holder.bounding_box(); page.keyboard.press('ArrowRight'); b=holder.bounding_box()
+                          assert b['x']>a['x'],'Photo keyboard movement failed'
+                          page.keyboard.press('+'); c=holder.bounding_box()
+                          assert c['width']>b['width'],'Photo keyboard resize failed'
+                          assert abs(c['width']/c['height']-b['width']/b['height'])<0.01
+                          if w==1440:
+                              holder.scroll_into_view_if_needed(); a=holder.bounding_box()
+                              x=a['x']+a['width']/2; y=a['y']+a['height']/2
+                              page.mouse.move(x,y); page.mouse.down(); page.mouse.move(x+20,y+10,steps=4); page.mouse.up()
+                              b=holder.bounding_box(); assert b['x']>a['x'],'Photo pointer movement failed'
+                              handle=page.locator('.cc-photo-corner[data-corner=se]'); handle.focus(); a=holder.bounding_box(); r=handle.bounding_box()
+                              x=r['x']+r['width']/2; y=r['y']+r['height']/2
+                              page.mouse.move(x,y); page.mouse.down(); page.mouse.move(x+20,y+10,steps=4); page.mouse.up()
+                              b=holder.bounding_box(); assert b['width']>a['width'],'Photo corner resize failed'
+                          shot('profile-'+label)
+                      page.once('dialog',lambda dialog: dialog.accept())
+                      page.evaluate('document.querySelector(".cc-tools button").click()'); settle()
+                      assert page.locator('input[name="cc-name"]').input_value()==''
+                      assert page.locator('.cc-main-photo').get_attribute('hidden') is not None
+                      assert page.locator('.cc-secondary-photo').get_attribute('hidden') is not None
+                      assert page.locator('.cc-cell[aria-pressed=true]').count()==0
+                      page.goto('http://127.0.0.1:8090/#characters',wait_until='load'); shot('gallery-reset')
+                      assert page.locator('.cc-gallery-name').input_value()==''
+                      assert page.locator('.cc-gallery-upload').is_visible()
                       context.close()
-              browser.close()
-          for width in [1440, 390]:
-              for fragment in ['home', 'characters', 'board', 'board/edit']:
-                  a = measurements.get(('baseline', width, fragment))
-                  b = measurements.get(('current', width, fragment))
-                  if a is not None and b is not None:
-                      summary['comparisons'].append({'viewport': width, 'route': fragment, 'same_geometry': a == b})
-          (out / 'summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
-          with open(pathlib.Path(__import__('os').environ['GITHUB_ENV']), 'a') as env:
-              env.write('LAYOUT_SCREENSHOTS=' + str(shots) + '\n')
-          for server in servers:
-              server.shutdown()
+                  browser.close()
+              (out/f'{stage}.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
+              return result
+          before=capture('before')
+          builder=r"""
+          const fs=require('fs'),p=process.env.TOOLS;
+          const parser=require(p+'/@babel/parser'),traverse=require(p+'/@babel/traverse').default,gen=require(p+'/@babel/generator').default,prettier=require(p+'/prettier'),postcss=require(p+'/postcss');
+          const names=['gallery','profile','panel','photo'].map(n=>'custom-character-'+n+'-fix.js');
+          const read=f=>fs.readFileSync(f,'utf8');const sheets=[];
+          function styles(source){
+            const ast=parser.parse(source);
+            traverse(ast,{VariableDeclarator(q){
+              const n=q.node.init;
+              if(n?.type!=='CallExpression'||n.callee.type!=='MemberExpression'||n.callee.object.name!=='document'||n.callee.property.name!=='createElement'||n.arguments[0]?.value!=='style')return;
+              const binding=q.scope.getBinding(q.node.id.name),remove=new Set();let css;
+              for(const ref of binding.referencePaths){
+                const parent=ref.parentPath,assign=parent.parentPath;
+                if(parent.isMemberExpression()&&parent.get('object')===ref&&assign.isAssignmentExpression()){
+                  const key=parent.node.property.name;
+                  if(key==='textContent'){
+                    const value=assign.node.right;
+                    if(value.type!=='TemplateLiteral'||value.expressions.length)throw Error('Dynamic character CSS');
+                    css=value.quasis[0].value.cooked;
+                  }else if(key!=='id')throw Error('Unsupported style property');
+                  remove.add(assign.parentPath);
+                }else if(parent.isCallExpression()&&parent.parentPath.isExpressionStatement()&&['append','appendChild'].includes(parent.node.callee.property?.name))remove.add(parent.parentPath);
+                else throw Error('Unsupported style reference');
+              }
+              if(css===undefined||q.parentPath.node.declarations.length!==1)throw Error('Uncaptured character CSS');
+              sheets.push(css);for(const n of remove) n.remove();q.parentPath.remove();
+            }});
+            return gen(ast,{comments:false}).code;
+          }
+          let profile=read(names[1]);
+          const start=profile.indexOf('  // Положение хранится только в памяти текущей страницы.');
+          const end=profile.indexOf('  function update(){matchHeading();fitStats();place();}',start);
+          if(start<0||end<0)throw Error('Old photo controller changed');
+          const metadata=`  const secondary=page.querySelector('.cc-secondary');
+            const photo=secondary?.querySelector('.cc-secondary-photo');
+            function syncPhoto(){
+              if(!secondary||!photo)return;
+              const ready=Boolean(photo.getAttribute('src')&&!photo.hidden);
+              secondary.classList.toggle('cc-photo-movable',ready);
+              if(ready){photo.draggable=false;secondary.tabIndex=0;secondary.setAttribute('role','group');}
+              else{secondary.removeAttribute('tabindex');secondary.removeAttribute('role');secondary.removeAttribute('aria-label');secondary.classList.remove('cc-dragging');}
+            }
+            if(secondary&&photo){new MutationObserver(syncPhoto).observe(photo,{attributes:true,attributeFilter:['src','hidden']});syncPhoto();}
+          `;
+          profile=profile.slice(0,start)+metadata+profile.slice(end);
+          profile=profile.replace('function update(){matchHeading();fitStats();place();}','function update(){matchHeading();fitStats();}').replace('new ResizeObserver(()=>{fitStats();place();})','new ResizeObserver(fitStats)');
+          let panel=read(names[2]);
+          const align=panel.indexOf('  function align(){');
+          if(align<0||!panel.slice(align).includes('  schedule();'))throw Error('Old panel alignment changed');
+          panel=panel.slice(0,align)+'})();\n';
+          const parts=[read('custom-character.js'),styles(read(names[0])),styles(profile),styles(panel),styles(read(names[3]))];
+          if(sheets.length!==5)throw Error('Unexpected character style count');
+          const combined='"use strict";\n(()=>{if(document.querySelector("#custom-character"))return;\n'+parts.join('\n')+'\n})();\n';
+          parser.parse(combined);
+          const css=read('custom-character.css')+'\n'+sheets.join('\n');postcss.parse(css);
+          let html=read('index.html');
+          const oldLink='  <link rel="stylesheet" href="./custom-character.css">';
+          const anchor='  <link rel="stylesheet" href="./layout.css?v=cleanup-1">';
+          if(!html.includes(oldLink)||!html.includes(anchor))throw Error('Character stylesheet link changed');
+          html=html.replace(oldLink,'').replace(anchor,anchor+'\n  <link rel="stylesheet" href="./custom-character.css?v=cleanup-2">');
+          html=html.replace('./custom-character.js"','./custom-character.js?v=cleanup-2"');
+          for(const name of names){const line='<script src="./'+name+'" defer></script>';if(!html.includes(line))throw Error('Character script link changed');html=html.replace(line+'\n','');}
+          (async()=>{
+            fs.writeFileSync('custom-character.js',await prettier.format(combined,{parser:'babel'}));
+            fs.writeFileSync('custom-character.css',await prettier.format(css,{parser:'css'}));
+            fs.writeFileSync('index.html',html);
+            for(const name of names)fs.unlinkSync(name);
+          })().catch(e=>{console.error(e);process.exit(1);});
+          """
+          process=subprocess.run(['node','-e',builder],capture_output=True,text=True)
+          (out/'build.log').write_text(process.stdout+process.stderr,encoding='utf-8')
+          assert process.returncode==0,process.stderr
+          subprocess.run(['node','--check','custom-character.js'],check=True)
+          subprocess.run(['git','diff','--check'],check=True)
+          allowed=set(expected)
+          changed=set(subprocess.check_output(['git','diff','--name-only'],text=True).splitlines())
+          assert changed<=allowed,'Unexpected changed files: '+repr(changed-allowed)
+          after=capture('after')
+          assert before.keys()==after.keys()
+          comparisons={}
+          for key,a in before.items():
+              b=after[key]
+              assert a['visible']==b['visible'],key+' visibility changed'
+              assert set(b['errors'])<=set(a['errors']),key+' new JavaScript errors'
+              left=Image.open(out/f'before-{key}.png').convert('RGB');right=Image.open(out/f'after-{key}.png').convert('RGB')
+              assert left.size==right.size,key+' page dimensions changed'
+              difference=ImageChops.difference(left,right)
+              changed=sum(max(pixel)>12 for pixel in difference.getdata())/(left.width*left.height)
+              comparisons[key]=changed
+              assert changed<=.001,key+f' visual difference {changed:.3%}'
+          (out/'comparison.json').write_text(json.dumps(comparisons,indent=2),encoding='utf-8')
+          server.shutdown()
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: layout-browser-screenshots
-          path: ${{ env.LAYOUT_SCREENSHOTS }}
+          name: character-cleanup-comparison
+          path: ${{ runner.temp }}/character-cleanup-results/
           retention-days: 7
-      - name: Commit diagnostic JSON only
+      - name: Save verified character cleanup
+        id: save
         run: |
           set -euo pipefail
-          git add -- maintenance/layout-browser-check
-          git diff --cached --check
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'test: record Chromium layout diagnostics'
+          git add -- custom-character.js custom-character.css index.html custom-character-gallery-fix.js custom-character-profile-fix.js custom-character-panel-fix.js custom-character-photo-fix.js
+          git commit -m 'refactor: consolidate character constructor and remove superseded photo handlers'
           git push origin HEAD:main
+      - name: Record character cleanup outcome
+        if: always()
+        env:
+          INSTALL: ${{ steps.install.outcome }}
+          VERIFY: ${{ steps.verify.outcome }}
+          SAVE: ${{ steps.save.outcome }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git reset --hard origin/main
+          python - <<'PY'
+          import datetime,json,os,pathlib
+          p=pathlib.Path('maintenance/code-cleanup-status.json');p.parent.mkdir(exist_ok=True)
+          error=pathlib.Path(os.environ['RUNNER_TEMP'])/'character-cleanup-results/error.txt'
+          report={'scope':'custom-character','run_id':os.environ['GITHUB_RUN_ID'],'checked_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),**{k:os.environ[k] for k in ['INSTALL','VERIFY','SAVE']}}
+          if error.exists():report['error']=error.read_text(encoding='utf-8')[-4000:]
+          p.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- maintenance/code-cleanup-status.json
+          if ! git diff --cached --quiet; then git commit -m 'test: record character cleanup outcome'; git push origin HEAD:main; fi
+      - name: Request Pages rebuild
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST repos/${{ github.repository }}/pages/builds
