@@ -122,13 +122,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!pending || editor.hidden) return;
       const paper = preview.querySelector(".bn-note");
       if (!paper) return;
-      const rect = paper.getBoundingClientRect();
-      const available = preview.getBoundingClientRect().width;
-      if (!rect.width || !available) return;
       pending = false;
-      const step = Number(width.step) || 1;
-      const value = Number(width.value) * available * 0.27 / rect.width;
-      width.value = String(Math.max(Number(width.min), Math.min(Number(width.max), Math.round(value / step) * step)));
+      width.value = width.min;
       width.dispatchEvent(new Event("input", { bubbles: true }));
       width.dispatchEvent(new Event("change", { bubbles: true }));
     }
