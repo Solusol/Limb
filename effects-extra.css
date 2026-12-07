@@ -113,3 +113,14 @@
 html.is-touch #home .section-cards .open-image-link.tap img {
  content: url("./assets/decor/Group%2033800.png?v=199f0d50aa40");
 }
+
+/* Общая направляющая по видимому левому краю рамки. */
+#home .section-cards article {
+ --home-label-inset: 5%;
+}
+#home .section-cards article > h2,
+#home .section-cards article > .open-image-link {
+ margin-left: var(--home-label-inset);
+ margin-right: 0;
+ text-align: left;
+}
