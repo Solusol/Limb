@@ -69,11 +69,22 @@
  border-bottom: 3px solid rgb(255 241 205 / 70%);
 }
 
-/* Главная: новые ветви у нижнего края, позади всего содержимого. */
+/* Главная: ветви направлены снизу вверх за содержимым. */
 #home.page.home-page {
- background-image: url("./assets/decor/frosted-evergreen-branch.png?v=0cd2b5246572");
- background-position: center bottom;
- background-size: 100% auto;
- background-repeat: no-repeat;
- background-attachment: scroll;
+ position: relative;
+ isolation: isolate;
+ background-image: none;
+}
+#home.page.home-page::before {
+ content: "";
+ position: absolute;
+ left: 0;
+ bottom: 0;
+ width: 100%;
+ aspect-ratio: 1;
+ background: url("./assets/decor/frosted-evergreen-branch.png?v=0cd2b5246572") center / contain no-repeat;
+ transform: rotate(-90deg);
+ transform-origin: center;
+ z-index: -1;
+ pointer-events: none;
 }
