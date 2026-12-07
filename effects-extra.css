@@ -68,3 +68,12 @@
  padding-block: 18px;
  border-bottom: 3px solid rgb(255 241 205 / 70%);
 }
+
+/* Главная: ветви поверх фоновой текстуры, под всем содержимым. */
+body[data-page="home"] {
+ background-image: url("./assets/decor/frosted-evergreen-branch.png"), var(--background-main);
+ background-position: left top, center top;
+ background-size: auto max(100vh, 74vw), 1440px auto;
+ background-repeat: no-repeat, repeat;
+ background-attachment: scroll, scroll;
+}
