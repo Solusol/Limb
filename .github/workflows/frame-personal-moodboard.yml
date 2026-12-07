@@ -1,0 +1,76 @@
+name: Frame personal moodboard with original artwork
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/frame-personal-moodboard.yml']
+permissions:
+  contents: write
+  pages: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pillow playwright pyyaml && python -m playwright install --with-deps chromium
+      - name: Enlarge frame only and preserve full PNG bounds
+        shell: python
+        run: |
+          import json,pathlib,subprocess,sys,yaml
+          p=pathlib.Path('custom-moodboard.js');s=p.read_text(encoding='utf-8')
+          if 'const exportWidth = 2000, exportHeight = 2560;' not in s:
+              start=s.index("const output = document.createElement('canvas'); output.width = 2000; output.height = 2560;")
+              end=s.index('output.toBlob',start)
+              block=s[start:end].replace('output.width','exportWidth').replace('output.height','exportHeight')
+              old="const output = document.createElement('canvas'); exportWidth = 2000; exportHeight = 2560;"
+              new="const exportWidth = 2000, exportHeight = 2560;\n        const output = document.createElement('canvas'); output.width = 2080; output.height = 2664;"
+              assert block.count(old)==1;block=block.replace(old,new,1)
+              old="const ctx = output.getContext('2d');";assert block.count(old)==1;block=block.replace(old,old+' ctx.translate(40, 52);',1)
+              old='ctx.restore(); ctx.drawImage(outerFrame, 0.0*exportWidth, 0.0*exportHeight, 1.0*exportWidth, 1.0*exportHeight);'
+              new='ctx.restore(); ctx.drawImage(outerFrame, -.02*exportWidth, -.02*exportHeight, 1.04*exportWidth, 1.04*exportHeight);'
+              assert block.count(old)==1;block=block.replace(old,new,1)
+              s=s[:start]+block+s[end:];p.write_text(s,encoding='utf-8')
+          p=pathlib.Path('custom-moodboard.css');s=p.read_text(encoding='utf-8');marker='/* cm-frame-overscan-v3 */'
+          if marker not in s:
+              s+='\n'+marker+'\n#cc-moodboard .cm-mat {overflow:visible;}\n#cc-moodboard .cm-frame-art {transform:scale(1.04);transform-origin:50% 50%;}\n'
+              p.write_text(s,encoding='utf-8')
+          p=pathlib.Path('index.html');s=p.read_text(encoding='utf-8')
+          for name in ['custom-moodboard.js','custom-moodboard.css']:s=s.replace(name+'?v=aligned-v2',name+'?v=overscan-v3')
+          p.write_text(s,encoding='utf-8')
+          subprocess.run(['node','--check','custom-moodboard.js'],check=True)
+          original='f0f3f0a4d122d45b161d0428113b46aecb1df551:.github/workflows/frame-personal-moodboard.yml'
+          source=yaml.safe_load(subprocess.check_output(['git','show',original],text=True))
+          test=next(step['run'] for step in source['jobs']['apply']['steps'] if step.get('name')=='Verify original artwork, geometry and PNG')
+          old='assert result.size==(2000,round(2000*h/w))';assert test.count(old)==1;test=test.replace(old,'assert result.size==(2080,round(2000*h/w)+104)',1)
+          anchor='background=page.locator';assert test.count(anchor)==1
+          test=test.replace(anchor,"fb=page.locator('.cm-frame-art').bounding_box();mb=page.locator('.cm-mat').bounding_box();assert abs(fb['width']/mb['width']-1.04)<.001 and abs(fb['height']/mb['height']-1.04)<.001\n    "+anchor,1)
+          subprocess.run([sys.executable,'-c',test],check=True)
+          p=pathlib.Path('maintenance/custom-moodboard-frame-status.json');report=json.loads(p.read_text(encoding='utf-8'))
+          report.update({'revision':'frame-overscan-v3','frame_scale':1.04,'png_size':[2080,2664],'mat_and_item_geometry_changed':False})
+          report['checks']+=['frame measured 104 percent of mat in browser','PNG enlarged to include protruding frame without cropping']
+          p.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          allowed={'custom-moodboard.js','custom-moodboard.css','index.html','maintenance/custom-moodboard-frame-status.json'}
+          changed=set(subprocess.check_output(['git','diff','--name-only'],text=True).splitlines());assert changed<=allowed,changed-allowed
+      - name: Commit only verified website files
+        run: |
+          set -euo pipefail
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- custom-moodboard.js custom-moodboard.css index.html maintenance/custom-moodboard-frame-status.json
+          if git diff --cached --name-only | grep -q '^.github/'; then exit 1; fi
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'fix: enlarge moodboard frame without scaling mat or items'
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Request Pages update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST repos/Solusol/Limb/pages/builds

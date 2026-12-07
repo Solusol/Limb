@@ -18,3 +18,22 @@
 #cm-picker .cm-choices button { padding:5px; background:#0003; }
 #cm-picker .cm-choices img { display:block; width:100%; height:110px; object-fit:contain; }
 #cc-card .cm-card-link { display:inline-block; margin-top:16px; color:#eee7d5; font:inherit; font-size:24px; }
+
+/* cm-framed-v1 */
+#cc-moodboard .cm-mat {position:relative;isolation:isolate;width:100%;aspect-ratio:2000/2560;background:url("./assets/sozdai-sebya/new/Group%2069.png") center/100% 100% no-repeat;}
+#cc-moodboard .cm-mat > .cm-stage {position:absolute;left:7.55%;top:5.859375%;right:7.499999999999996%;bottom:5.781250000000004%;width:auto;height:auto;aspect-ratio:auto;background:transparent;border:0;padding:0;z-index:1;}
+#cc-moodboard .cm-frame-art {position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;z-index:2;}
+#cc-moodboard .cm-tools > button, #cm-picker > button {background:transparent url("./assets/sozdai-sebya/new/Frame%208.png") center/100% 100% no-repeat;border:0;border-radius:0;padding:14px 24px;min-height:48px;}
+#cc-moodboard .cm-tools > button:hover:not(:disabled), #cm-picker > button:hover {filter:brightness(.85); }
+#cc-moodboard .cm-tools > button:active:not(:disabled), #cm-picker > button:active {filter:brightness(.65); }
+
+/* cm-contour-aligned-v2 */
+#cc-moodboard .cm-frame-art {left:0.0%;top:0.0%;right:auto;bottom:auto;width:100.0%;height:100.0%;}
+#cc-moodboard .cm-status {position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;border:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;}
+
+/* cm-frame-overscan-v3 */
+#cc-moodboard .cm-mat {overflow:visible;}
+#cc-moodboard .cm-frame-art {transform:scale(1.04);transform-origin:50% 50%;}
+
+/* Reserve the frame's 2% vertical overscan plus a 32px visible gap. */
+#cc-moodboard .cm-mat {margin-top:calc(2.56% + 32px);}

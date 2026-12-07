@@ -1,0 +1,25 @@
+{
+  "status": "browser_checks_passed",
+  "live_site_checked": false,
+  "asset_count": 393,
+  "checks": [
+    "original mat and common character frame",
+    "original red button artwork",
+    "native portrait ratio",
+    "image proportions retained",
+    "drag follows pointer on both axes",
+    "PNG includes background and frame",
+    "profile dots preserved",
+    "decoration excluded from item catalog",
+    "frame measured 104 percent of mat in browser",
+    "PNG enlarged to include protruding frame without cropping"
+  ],
+  "production_writes_during_tests": 0,
+  "revision": "frame-overscan-v3",
+  "frame_scale": 1.04,
+  "png_size": [
+    2080,
+    2664
+  ],
+  "mat_and_item_geometry_changed": false
+}
