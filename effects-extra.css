@@ -69,11 +69,15 @@
  border-bottom: 3px solid rgb(255 241 205 / 70%);
 }
 
-/* Главная: ветви направлены снизу вверх за содержимым. */
+/* Главная: тейп (1), обновлённые ветви (2), карточки (3). */
 #home.page.home-page {
  position: relative;
  isolation: isolate;
  background-image: none;
+}
+#home .home-collage {
+ position: relative;
+ z-index: 1;
 }
 #home.page.home-page::before {
  content: "";
@@ -82,9 +86,30 @@
  bottom: 0;
  width: 100%;
  aspect-ratio: 1;
- background: url("./assets/decor/frosted-evergreen-branch.png?v=0cd2b5246572") center / contain no-repeat;
- transform: rotate(-90deg);
- transform-origin: center;
- z-index: -1;
+ background: url("./assets/decor/frosted-evergreen-branch.png?v=9161f447036c") center bottom / 100% auto no-repeat;
+ transform: none;
+ z-index: 2;
  pointer-events: none;
+}
+#home .section-cards {
+ position: relative;
+ z-index: 3;
+}
+#home .section-cards h2 {
+ color: var(--heading, #8c432f);
+ text-shadow: 0 2px 3px rgb(0 0 0 / 80%), 0 0 2px rgb(238 231 213 / 55%);
+}
+#home .section-cards .open-image-link img {
+ content: url("./assets/decor/Group%2033731.png?v=8d82debca45e");
+ filter: none !important;
+}
+@media (hover: hover) and (pointer: fine) {
+ #home .section-cards .open-image-link:hover img {
+  content: url("./assets/decor/Group%2033800.png?v=199f0d50aa40");
+ }
+}
+#home .section-cards .open-image-link:focus-visible img,
+#home .section-cards .open-image-link:active img,
+html.is-touch #home .section-cards .open-image-link.tap img {
+ content: url("./assets/decor/Group%2033800.png?v=199f0d50aa40");
 }
