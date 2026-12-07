@@ -134,14 +134,14 @@ html.is-touch #home .section-cards .open-image-link.tap img {
  color: #262626;
  text-shadow: none;
  background-color: transparent;
- background-image: url("./assets/decor/01%20%282%29.png");
+ background-image: url("./assets/decor/01%20%282%29.png"), url("./assets/decor/01%20%282%29.png");
  background-repeat: no-repeat;
  background-position: center;
  background-size: 100% 100%;
 }
 #home .section-cards article:nth-child(2) > h2 {
- background-image: url("./assets/decor/07%20%282%29.png");
+ background-image: url("./assets/decor/07%20%282%29.png"), url("./assets/decor/07%20%282%29.png");
 }
 #home .section-cards article:nth-child(3) > h2 {
- background-image: url("./assets/decor/08%20%282%29.png");
+ background-image: url("./assets/decor/08%20%282%29.png"), url("./assets/decor/08%20%282%29.png");
 }
